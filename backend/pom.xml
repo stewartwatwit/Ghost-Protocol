@@ -20,8 +20,8 @@
     M1 scaffolding: Spring Boot + Security + Data JPA wired, package-per-module
     structure matching SYSTEM_ARCHITECTURE.md's module boundaries. No business
     logic, no Bungie API calls (M2+). Connects to Neon Postgres per
-    application.yml (M1 step 4); schema is still unmanaged until Flyway lands
-    (M1 step 5).
+    application.yml (M1 step 4); schema managed by Flyway (M1 step 5), no JPA
+    entities yet.
   -->
 
   <properties>
@@ -49,6 +49,14 @@
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
 
     <dependency>
