@@ -83,3 +83,13 @@ These guidelines are working if: fewer unnecessary changes in diffs, fewer rewri
 - **Routine git/nav commands**: run unasked (`git status`, `git log`, `cd`, etc.). Still confirm before risky operations (force-push, `reset --hard`, etc.).
 - **Obsidian vault**: once this repo has a `.gitignore`, add `Ghost Protocol/` (the vault folder) to it.
 - **Keep the roadmap current**: after each step lands (PR opened/merged), update `docs/DEVELOPMENT_ROADMAP.md` to check off the completed item(s) and note in-progress ones (PR link + what's left), so the doc always reflects the actual step the project is on.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked as GitHub Issues on `stewartwatwit/Ghost-Protocol`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
