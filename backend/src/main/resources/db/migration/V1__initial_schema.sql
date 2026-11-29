@@ -7,7 +7,7 @@ CREATE TABLE app_user (
     id                     BIGSERIAL PRIMARY KEY,
     bungie_membership_id   VARCHAR NOT NULL UNIQUE,
     display_name           VARCHAR,
-    status                 VARCHAR,
+    status                 VARCHAR CHECK (status IN ('active', 'deactivated')),
     created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_login_at          TIMESTAMPTZ
@@ -73,7 +73,8 @@ CREATE TABLE activity (
     modes                  SMALLINT[],
     period                 TIMESTAMPTZ NOT NULL,
     is_private             BOOLEAN NOT NULL DEFAULT false,
-    pgcr_status            VARCHAR NOT NULL DEFAULT 'summary_only',
+    pgcr_status            VARCHAR NOT NULL DEFAULT 'summary_only'
+        CHECK (pgcr_status IN ('summary_only', 'complete', 'retry_pending', 'failed')),
     pgcr_fetch_attempts    SMALLINT NOT NULL DEFAULT 0,
     created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at             TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -94,17 +95,23 @@ CREATE TABLE activity_participant (
     assists                      INT,
     score                         INT,
     "values"                     JSONB NOT NULL,
-    weapon_data_status           VARCHAR NOT NULL DEFAULT 'unknown',
+    weapon_data_status           VARCHAR NOT NULL DEFAULT 'unknown'
+        CHECK (weapon_data_status IN ('present', 'absent', 'unknown')),
     created_at                   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at                   TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at                   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (character_id IS NOT NULL OR bungie_destiny_user_info IS NOT NULL)
 );
 
 CREATE UNIQUE INDEX uq_activity_participant_character
     ON activity_participant (activity_id, character_id)
     WHERE character_id IS NOT NULL;
 
+-- COALESCE to a sentinel so an untracked participant whose JSON snapshot is
+-- missing/lacks membershipId still collides on retry instead of silently
+-- duplicating (M4's idempotent-upsert design already needs ON CONFLICT
+-- handling here regardless).
 CREATE UNIQUE INDEX uq_activity_participant_untracked
-    ON activity_participant (activity_id, (bungie_destiny_user_info->>'membershipId'))
+    ON activity_participant (activity_id, COALESCE(bungie_destiny_user_info->>'membershipId', '__unknown__'))
     WHERE character_id IS NULL;
 
 CREATE INDEX idx_activity_participant_character_id ON activity_participant (character_id);
@@ -150,7 +157,8 @@ CREATE INDEX idx_activity_weapon_usage_weapon_definition_id
 CREATE TABLE sync_checkpoint (
     id                        BIGSERIAL PRIMARY KEY,
     character_id              BIGINT NOT NULL UNIQUE REFERENCES character(id) ON DELETE CASCADE,
-    status                    VARCHAR NOT NULL DEFAULT 'idle',
+    status                    VARCHAR NOT NULL DEFAULT 'idle'
+        CHECK (status IN ('idle', 'in_progress', 'error')),
     last_synced_at            TIMESTAMPTZ,
     newest_period_seen        TIMESTAMPTZ,
     furthest_page_scanned     INT NOT NULL DEFAULT 0,
@@ -164,7 +172,8 @@ CREATE TABLE sync_job (
     id             BIGSERIAL PRIMARY KEY,
     character_id   BIGINT NOT NULL REFERENCES character(id) ON DELETE CASCADE,
     job_type       VARCHAR NOT NULL,
-    status         VARCHAR NOT NULL DEFAULT 'queued',
+    status         VARCHAR NOT NULL DEFAULT 'queued'
+        CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
     enqueued_at    TIMESTAMPTZ,
     started_at     TIMESTAMPTZ,
     finished_at    TIMESTAMPTZ,

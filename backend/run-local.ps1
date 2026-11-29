@@ -15,13 +15,21 @@ if (-not $line) {
 }
 
 $raw = ($line -replace '^DATABASE_URL=', '').Trim('"')
-if ($raw -notmatch '^postgresql://(?<user>[^:]+):(?<pass>[^@]+)@(?<host>[^/]+)/(?<db>[^?]+)') {
+try {
+    $uri = [Uri]$raw
+} catch {
     Write-Error "Could not parse DATABASE_URL in $envFile"
     exit 1
 }
 
-$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://$($Matches.host)/$($Matches.db)?sslmode=require"
-$env:SPRING_DATASOURCE_USERNAME = $Matches.user
-$env:SPRING_DATASOURCE_PASSWORD = $Matches.pass
+$userInfoParts = $uri.UserInfo.Split(':', 2)
+if ($userInfoParts.Count -ne 2) {
+    Write-Error "DATABASE_URL in $envFile has no username:password"
+    exit 1
+}
+
+$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://$($uri.Host)$($uri.AbsolutePath)?sslmode=require"
+$env:SPRING_DATASOURCE_USERNAME = [Uri]::UnescapeDataString($userInfoParts[0])
+$env:SPRING_DATASOURCE_PASSWORD = [Uri]::UnescapeDataString($userInfoParts[1])
 
 mvn -f (Join-Path $PSScriptRoot "pom.xml") spring-boot:run
