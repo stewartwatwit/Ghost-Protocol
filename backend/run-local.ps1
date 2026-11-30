@@ -32,4 +32,4 @@ $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://$($uri.Host)$($uri.AbsolutePath)
 $env:SPRING_DATASOURCE_USERNAME = [Uri]::UnescapeDataString($userInfoParts[0])
 $env:SPRING_DATASOURCE_PASSWORD = [Uri]::UnescapeDataString($userInfoParts[1])
 
-mvn -f (Join-Path $PSScriptRoot "pom.xml") spring-boot:run
+mvn -f (Join-Path $PSScriptRoot "pom.xml") spring-boot:run "-Dspring-boot.run.profiles=local"

@@ -69,6 +69,21 @@
       <artifactId>spring-security-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <!-- Mocks bungie.net for the auth controller seam test (M2 step 1) -->
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock-standalone</artifactId>
+      <version>3.12.0</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Backs the JPA/transaction infra the controller test's Spring context
+           needs to start; the test mocks the repository beans themselves, so
+           no real query ever runs against it (Testcontainers deferred to M8). -->
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
