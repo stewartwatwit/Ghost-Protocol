@@ -92,4 +92,4 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 ### Development workflow
 
-Branch/PR granularity, the automated PR review (Matt Pocock's `code-review` + `security-review`), and how docs get updated alongside code. See `docs/agents/workflow.md`.
+Branch/PR granularity, the automated PR review (Matt Pocock's `code-review` skill, plus the separate `security-review` skill), and how docs get updated alongside code. See `docs/agents/workflow.md`.
