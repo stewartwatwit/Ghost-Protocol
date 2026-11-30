@@ -37,8 +37,8 @@ This roadmap follows the milestone shape from the original project brief, adjust
 
 ## M2 — Authentication
 
-- [ ] Implement the backend OAuth flow exactly as designed in `SYSTEM_ARCHITECTURE.md` (start/callback endpoints, state-nonce validation, confidential-client token exchange, encrypted token storage). Implemented on branch `auth/oauth-flow` (M2 step 1, combined with the account-linking bullet below per `docs/agents/workflow.md`); automated test passes. **Left:** manual browser-driven verification against the local Docker Compose Postgres, then PR.
-- [ ] Implement account linking (`User` creation/lookup by `bungie_membership_id`). Implemented alongside the bullet above on `auth/oauth-flow`. **Left:** same manual verification + PR.
+- [ ] Implement the backend OAuth flow exactly as designed in `SYSTEM_ARCHITECTURE.md` (start/callback endpoints, state-nonce validation, confidential-client token exchange, encrypted token storage). Implemented and manually verified against local Docker Compose Postgres (M2 step 1, combined with the account-linking bullet below per `docs/agents/workflow.md`). See [PR #19](https://github.com/stewartwatwit/Ghost-Protocol/pull/19). **Left:** review + merge.
+- [ ] Implement account linking (`User` creation/lookup by `bungie_membership_id`). Implemented alongside the bullet above. See [PR #19](https://github.com/stewartwatwit/Ghost-Protocol/pull/19). **Left:** review + merge.
 - [ ] Implement the scheduled refresh-ahead-of-expiry job and the `needs_reauth` fallback path.
 - [ ] Implement backend session issuance (server-side session, `HttpOnly` cookie) and basic session-based auth on API routes.
 - [ ] Tests: full OAuth round-trip against mocked Bungie token endpoints; session issuance/validation; refresh-ahead scheduling logic; `needs_reauth` transition.
