@@ -22,7 +22,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 
 **M0 findings reviewed; proceeding to M1.**
 
-## M1 — Architecture and Development Environment
+## M1 — Architecture and Development Environment *(complete as of 2026-11-30)*
 
 - [x] **Manual step (user-performed): register the Bungie application** at `bungie.net/en/Application` — confidential OAuth client, redirect URI pointing at `https://localhost:8080/callback` for local development, scope `ReadDestinyInventoryAndVault` (basic profile read is automatic). Done 2026-11-09, ahead of schedule as an M0 PoC prerequisite. **Confirmed finding:** Bungie's form rejects `http` redirect URIs outright ("must be a fully qualified URL using any scheme except http") — even for localhost — so the PoC's local callback listener must run over HTTPS via a locally-trusted cert (`mkcert`), not plain HTTP. **Note:** the redirect URI will need to be updated (or a second application registered) once production deployment begins at M9, since Bungie requires an exact match and doesn't support setting it dynamically per request.
 - [x] Establish the Spring Boot project structure matching the module boundaries in `SYSTEM_ARCHITECTURE.md`. Done via [PR #11](https://github.com/stewartwatwit/Ghost-Protocol/pull/11), merged 2026-11-22.
@@ -31,7 +31,9 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [x] Configure Neon PostgreSQL connection (dev + prod), with HikariCP settings tolerant of free-tier autosuspend cold-resume (see `DEPLOYMENT_PLAN.md`). Backend wires a real `DataSource` (Postgres driver added, the step-4 autoconfiguration exclusion removed, Hikari tuned for cold-resume), reading `SPRING_DATASOURCE_*` from the environment rather than hardcoding them. Provisioned via `neon init`/`neon deploy` against the user's Neon project; verified end-to-end — backend started against the live `production` branch with a successful Hikari connection. See [PR #13](https://github.com/stewartwatwit/Ghost-Protocol/pull/13). **Note:** only the `production` branch exists so far — a separate `dev` branch (`neon checkout dev --create`) is deferred until Docker Compose local dev (step 6 below) or another concrete need for environment separation arrives.
 - [x] Configure Flyway and commit `V1__initial_schema.sql` per `DATABASE_DESIGN.md`. All 11 Phase A tables created in dependency order; verified against the live Neon branch (migration v1 applied cleanly). See [PR #14](https://github.com/stewartwatwit/Ghost-Protocol/pull/14).
 - [x] Configure Docker Compose for local development, scoped to Postgres only for now (backend/frontend stay native; containerizing them is deferred to M9) — see [issue #16](https://github.com/stewartwatwit/Ghost-Protocol/issues/16). `docker-compose.yml` runs `postgres:17` on host port 5435 (not 5432 — a native Postgres install already uses that port on the dev machine); `backend/run-local-docker.ps1` points the backend at it, verified end-to-end (Flyway applied `V1__initial_schema.sql` cleanly, Hikari connected). The Neon-backed path (`run-local.ps1`/`.env.local`) is unchanged and still works.
-- [ ] Establish the development workflow: branch strategy, PR review expectations, how `docs/` get updated alongside code changes.
+- [x] Establish the development workflow: branch strategy, PR review expectations, how `docs/` get updated alongside code changes. Documented in `docs/agents/workflow.md` (branch/PR granularity incl. when to combine tightly-coupled steps, automated PR review via Matt Pocock's `code-review` + `security-review`, doc-update rules). See [PR #18](https://github.com/stewartwatwit/Ghost-Protocol/pull/18).
+
+**M1 complete; proceeding to M2.**
 
 ## M2 — Authentication
 
