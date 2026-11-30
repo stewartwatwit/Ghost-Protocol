@@ -51,13 +51,13 @@ public class AuthController {
             @RequestParam(required = false) String error,
             HttpSession session) {
         if (error != null) {
-            return ResponseEntity.badRequest().body("Bungie authorization failed: " + error);
+            return badRequestText("Bungie authorization failed: " + HtmlUtils.htmlEscape(error));
         }
 
         Object expectedState = session.getAttribute(SESSION_STATE_ATTRIBUTE);
         session.removeAttribute(SESSION_STATE_ATTRIBUTE);
         if (code == null || expectedState == null || !expectedState.equals(state)) {
-            return ResponseEntity.badRequest().body("Invalid or missing OAuth state/code.");
+            return badRequestText("Invalid or missing OAuth state/code.");
         }
 
         User user = oAuthLoginService.completeLogin(code);
@@ -70,6 +70,10 @@ public class AuthController {
     @ExceptionHandler(RestClientException.class)
     public ResponseEntity<String> handleBungieFailure(RestClientException exception) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body("Bungie request failed.");
+    }
+
+    private static ResponseEntity<String> badRequestText(String message) {
+        return ResponseEntity.badRequest().contentType(MediaType.TEXT_PLAIN).body(message);
     }
 
     private static String generateState() {
