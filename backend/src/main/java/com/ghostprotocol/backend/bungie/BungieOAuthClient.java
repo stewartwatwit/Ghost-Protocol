@@ -1,11 +1,15 @@
 package com.ghostprotocol.backend.bungie;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -19,6 +23,7 @@ import java.util.Base64;
 public class BungieOAuthClient {
 
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
     private final String baseUrl;
     private final String clientId;
     private final String clientSecret;
@@ -29,11 +34,13 @@ public class BungieOAuthClient {
             @Value("${BUNGIE_CLIENT_ID}") String clientId,
             @Value("${BUNGIE_CLIENT_SECRET}") String clientSecret,
             @Value("${BUNGIE_API_KEY}") String apiKey,
-            @Value("${bungie.redirect-uri}") String redirectUri) {
+            @Value("${bungie.redirect-uri}") String redirectUri,
+            ObjectMapper objectMapper) {
         this.baseUrl = baseUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
+        this.objectMapper = objectMapper;
         // X-API-Key unconditionally on every outbound call, per SYSTEM_ARCHITECTURE.md.
         this.restClient = RestClient.builder()
                 .defaultHeader("X-API-Key", apiKey)
@@ -65,6 +72,41 @@ public class BungieOAuthClient {
 
         return new TokenResult(
                 response.accessToken(), response.refreshToken(), response.expiresIn(), response.refreshExpiresIn());
+    }
+
+    public TokenResult refreshAccessToken(String refreshToken) {
+        String basicAuth = Base64.getEncoder().encodeToString(
+                (clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
+        String formBody = "grant_type=refresh_token"
+                + "&refresh_token=" + encode(refreshToken);
+
+        TokenExchangeResponse response;
+        try {
+            response = restClient.post()
+                    .uri(baseUrl + "/platform/app/oauth/token/")
+                    .header("Authorization", "Basic " + basicAuth)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(formBody)
+                    .retrieve()
+                    .body(TokenExchangeResponse.class);
+        } catch (HttpClientErrorException e) {
+            if (isInvalidGrant(e)) {
+                throw new BungieInvalidGrantException(e);
+            }
+            throw e;
+        }
+
+        return new TokenResult(
+                response.accessToken(), response.refreshToken(), response.expiresIn(), response.refreshExpiresIn());
+    }
+
+    private boolean isInvalidGrant(HttpClientErrorException e) {
+        try {
+            JsonNode body = objectMapper.readTree(e.getResponseBodyAsByteArray());
+            return "invalid_grant".equals(body.path("error").asText(null));
+        } catch (IOException parseFailure) {
+            return false;
+        }
     }
 
     public MembershipResult getMembershipsForCurrentUser(String accessToken) {

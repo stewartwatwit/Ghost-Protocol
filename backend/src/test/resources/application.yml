@@ -21,3 +21,9 @@ TOKEN_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 
 bungie:
   redirect-uri: https://localhost:8443/callback
+
+app:
+  scheduling:
+    # Tests call TokenRefreshJob's entry method directly for determinism;
+    # the real timer must stay off so it can't fire concurrently.
+    enabled: false
