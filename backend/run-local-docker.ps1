@@ -8,4 +8,4 @@ $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5435/ghost_protocol"
 $env:SPRING_DATASOURCE_USERNAME = "ghost_protocol"
 $env:SPRING_DATASOURCE_PASSWORD = "ghost_protocol"
 
-mvn -f (Join-Path $PSScriptRoot "pom.xml") spring-boot:run
+mvn -f (Join-Path $PSScriptRoot "pom.xml") spring-boot:run "-Dspring-boot.run.profiles=local"

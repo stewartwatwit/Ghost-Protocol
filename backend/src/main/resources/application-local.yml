@@ -1,0 +1,14 @@
+# Local dev HTTPS, matching the redirect URI already registered with Bungie
+# (https://localhost:8443/callback) so no dashboard change is needed.
+# backend/src/main/resources/local/localhost.p12 is gitignored — copied from
+# the M0 PoC's mkcert-generated poc/localhost.p12 (same CN=localhost cert,
+# already trusted on this dev machine); regenerate with mkcert if needed.
+server:
+  port: 8443
+  ssl:
+    key-store: classpath:local/localhost.p12
+    key-store-password: changeit
+    key-store-type: PKCS12
+
+bungie:
+  redirect-uri: https://localhost:8443/callback
