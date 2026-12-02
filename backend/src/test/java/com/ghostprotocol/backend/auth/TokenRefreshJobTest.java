@@ -1,0 +1,161 @@
+package com.ghostprotocol.backend.auth;
+
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Drives the scheduled job's entry method directly (no waiting on the real
+ * timer, which is off in tests via app.scheduling.enabled=false) with
+ * WireMock standing in for bungie.net so the real BungieOAuthClient call
+ * executes for real, mirroring AuthControllerTest's seam per Current Spec's
+ * Testing Decisions.
+ */
+@SpringBootTest
+class TokenRefreshJobTest {
+
+    @RegisterExtension
+    static WireMockExtension wireMock = WireMockExtension.newInstance()
+            .options(wireMockConfig().dynamicPort())
+            .build();
+
+    @DynamicPropertySource
+    static void bungieBaseUrl(DynamicPropertyRegistry registry) {
+        registry.add("bungie.base-url", wireMock::baseUrl);
+    }
+
+    @Autowired
+    private TokenRefreshJob tokenRefreshJob;
+
+    @Autowired
+    private TokenEncryptionService tokenEncryptionService;
+
+    @MockBean
+    private BungieOAuthTokenRepository tokenRepository;
+
+    @BeforeEach
+    void resetWireMock() {
+        wireMock.resetAll();
+    }
+
+    @Test
+    void successfulRefreshPersistsNewTokensAndClearsFlag() {
+        wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
+                .withHeader("X-API-Key", equalTo("test-api-key"))
+                .willReturn(okJson("""
+                        {
+                          "access_token": "new-access-token",
+                          "token_type": "Bearer",
+                          "expires_in": 3600,
+                          "refresh_token": "new-refresh-token",
+                          "refresh_expires_in": 7776000
+                        }
+                        """)));
+
+        BungieOAuthToken token = existingToken(1L, "old-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), null, false);
+        when(tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(any()))
+                .thenReturn(List.of(token));
+
+        tokenRefreshJob.refreshTokensNearingExpiry();
+
+        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
+        verify(tokenRepository).save(captor.capture());
+        BungieOAuthToken saved = captor.getValue();
+        assertThat(saved.isNeedsReauth()).isFalse();
+        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("new-access-token");
+        assertThat(tokenEncryptionService.decrypt(saved.getRefreshTokenEncrypted())).isEqualTo("new-refresh-token");
+        assertThat(saved.getAccessTokenExpiresAt()).isAfter(Instant.now());
+    }
+
+    @Test
+    void invalidGrantFlagsNeedsReauthAndKeepsExistingTokens() {
+        wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
+                .willReturn(aResponse().withStatus(400)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"error\":\"invalid_grant\",\"error_description\":\"refresh token expired\"}")));
+
+        BungieOAuthToken token = existingToken(2L, "dead-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), null, false);
+        when(tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(any()))
+                .thenReturn(List.of(token));
+
+        tokenRefreshJob.refreshTokensNearingExpiry();
+
+        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
+        verify(tokenRepository).save(captor.capture());
+        BungieOAuthToken saved = captor.getValue();
+        assertThat(saved.isNeedsReauth()).isTrue();
+        assertThat(tokenEncryptionService.decrypt(saved.getRefreshTokenEncrypted())).isEqualTo("dead-refresh-token");
+        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("old-access-token");
+    }
+
+    @Test
+    void transientFailureLeavesRowUntouched() {
+        wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
+                .willReturn(aResponse().withStatus(503)));
+
+        BungieOAuthToken token = existingToken(3L, "still-good-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), null, false);
+        when(tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(any()))
+                .thenReturn(List.of(token));
+
+        tokenRefreshJob.refreshTokensNearingExpiry();
+
+        verify(tokenRepository, never()).save(any());
+    }
+
+    @Test
+    void preExpiredRefreshTokenFlagsWithoutAnHttpCall() {
+        BungieOAuthToken token = existingToken(4L, "already-dead-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), Instant.now().minus(1, ChronoUnit.MINUTES), false);
+        when(tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(any()))
+                .thenReturn(List.of(token));
+
+        tokenRefreshJob.refreshTokensNearingExpiry();
+
+        wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
+        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
+        verify(tokenRepository).save(captor.capture());
+        assertThat(captor.getValue().isNeedsReauth()).isTrue();
+    }
+
+    private BungieOAuthToken existingToken(
+            Long userId, String refreshToken, Instant accessTokenExpiresAt, Instant refreshTokenExpiresAt,
+            boolean needsReauth) {
+        BungieOAuthToken token = new BungieOAuthToken();
+        ReflectionTestUtils.setField(token, "id", userId);
+        token.setUserId(userId);
+        token.setAccessTokenEncrypted(tokenEncryptionService.encrypt("old-access-token"));
+        token.setRefreshTokenEncrypted(tokenEncryptionService.encrypt(refreshToken));
+        token.setAccessTokenExpiresAt(accessTokenExpiresAt);
+        token.setRefreshTokenExpiresAt(refreshTokenExpiresAt);
+        token.setNeedsReauth(needsReauth);
+        return token;
+    }
+}
