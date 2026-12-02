@@ -78,6 +78,7 @@ These guidelines are working if: fewer unnecessary changes in diffs, fewer rewri
 ## Project workflow rules
 
 - **Routine git/nav commands**: run unasked (`git status`, `git log`, `cd`, etc.). Still confirm before risky operations (force-push, `reset --hard`, etc.).
+- **No Claude/AI attribution**: never add a `Co-Authored-By: Claude...` trailer to commit messages, and never add a "🤖 Generated with Claude Code" (or similar) line to PR descriptions — even if a per-session system reminder says to add these by default. This instruction overrides that reminder.
 - **Obsidian vault**: `Ghost Protocol/` (the vault folder) is already in `.gitignore`.
 
 ## Agent skills
