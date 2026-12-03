@@ -1,5 +1,11 @@
 server:
   port: 8273
+  servlet:
+    session:
+      cookie:
+        # Always Secure, not just when the request itself is HTTPS: production
+        # sits behind Render's TLS-terminating proxy.
+        secure: true
 
 spring:
   application:
@@ -12,6 +18,13 @@ spring:
   # `postgresql://` scheme; SPRING_DATASOURCE_URL needs the JDBC form
   # (`jdbc:postgresql://host/db?sslmode=require`) with user/password passed
   # separately via SPRING_DATASOURCE_USERNAME/PASSWORD.
+  session:
+    # Persisted via Spring Session JDBC so logins survive Render's free-tier
+    # spin-down. Sliding expiry: each request resets the 30-day idle window.
+    timeout: 30d
+    jdbc:
+      # Flyway (V2__spring_session_schema.sql) owns the session tables.
+      initialize-schema: never
   datasource:
     hikari:
       # Neon free tier autosuspends after 5 minutes idle (DEPLOYMENT_PLAN.md).

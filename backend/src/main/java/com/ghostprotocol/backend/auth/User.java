@@ -11,11 +11,19 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.io.Serializable;
 import java.time.Instant;
 
+/**
+ * Serializable because it's the authenticated principal, stored in the
+ * Spring Session JDBC session (Java-serialized) between requests.
+ */
 @Entity
 @Table(name = "app_user")
-public class User {
+public class User implements Serializable {
+
+    // Pinned so a later field change doesn't make every persisted session undeserializable.
+    private static final long serialVersionUID = 1L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
