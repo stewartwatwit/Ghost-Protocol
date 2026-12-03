@@ -16,4 +16,4 @@ bungie:
 app:
   cors:
     # Vite dev server's default origin; production's origin is set at M9.
-    allowed-origins: http://localhost:5173
+    allowed-origins: https://localhost:5173

@@ -37,7 +37,7 @@ bungie:
 app:
   cors:
     # Mirrors application-local.yml's Vite dev-server origin.
-    allowed-origins: http://localhost:5173
+    allowed-origins: https://localhost:5173
   scheduling:
     # Tests call TokenRefreshJob's entry method directly for determinism;
     # the real timer must stay off so it can't fire concurrently.

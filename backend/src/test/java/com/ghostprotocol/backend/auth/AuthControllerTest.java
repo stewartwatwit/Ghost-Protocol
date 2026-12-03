@@ -292,10 +292,10 @@ class AuthControllerTest {
     @Test
     void credentialedPreflightFromAllowedOriginIsAccepted() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.options("/api/auth/me")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", "https://localhost:5173")
                         .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://localhost:5173"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
@@ -304,10 +304,10 @@ class AuthControllerTest {
         Cookie authenticatedSession = completeLogin(startOAuth(), 13L, "999999", "CorsGuardian", false);
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", "https://localhost:5173")
                         .cookie(authenticatedSession))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://localhost:5173"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 

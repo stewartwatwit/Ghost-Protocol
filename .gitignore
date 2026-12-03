@@ -9,6 +9,7 @@ poc/.env
 poc/tokens.json
 poc/target/
 backend/src/main/resources/local/*.p12
+frontend/local/*.pem
 
 # Build artifacts
 *.class
