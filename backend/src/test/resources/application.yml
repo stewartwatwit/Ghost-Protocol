@@ -2,6 +2,13 @@
 # in-memory H2 database stands in for Postgres purely so the Spring context
 # can wire up JPA/transaction beans — AuthControllerTest mocks the repository
 # beans themselves, so no real query ever runs (Testcontainers deferred to M8).
+server:
+  servlet:
+    session:
+      cookie:
+        # Mirrors main application.yml (this file replaces it on the test classpath).
+        secure: true
+
 spring:
   datasource:
     url: jdbc:h2:mem:ghost_protocol_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
@@ -13,6 +20,11 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+  session:
+    jdbc:
+      # Flyway is off here, so let Spring Session create its own tables in H2
+      # (same bounded divergence as ddl-auto above; Testcontainers is M8).
+      initialize-schema: always
 
 BUNGIE_CLIENT_ID: test-client-id
 BUNGIE_CLIENT_SECRET: test-client-secret
@@ -23,6 +35,9 @@ bungie:
   redirect-uri: https://localhost:8443/callback
 
 app:
+  cors:
+    # Mirrors application-local.yml's Vite dev-server origin.
+    allowed-origins: https://localhost:5173
   scheduling:
     # Tests call TokenRefreshJob's entry method directly for determinism;
     # the real timer must stay off so it can't fire concurrently.

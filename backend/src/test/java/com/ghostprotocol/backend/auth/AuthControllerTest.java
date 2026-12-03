@@ -11,13 +11,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import jakarta.servlet.http.Cookie;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -33,10 +35,14 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -93,9 +99,9 @@ class AuthControllerTest {
         when(tokenRepository.findByUserId(1L)).thenReturn(Optional.empty());
         when(tokenRepository.save(any(BungieOAuthToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        MockHttpSession session = startOAuth();
+        Cookie session = startOAuth();
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/callback").session(session).param("code", "auth-code").param("state", capturedState))
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code").param("state", capturedState))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("GuardianOne")));
 
@@ -138,9 +144,9 @@ class AuthControllerTest {
         when(tokenRepository.findByUserId(5L)).thenReturn(Optional.of(existingToken));
         when(tokenRepository.save(any(BungieOAuthToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        MockHttpSession session = startOAuth();
+        Cookie session = startOAuth();
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/callback").session(session).param("code", "auth-code").param("state", capturedState))
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code").param("state", capturedState))
                 .andExpect(status().isOk());
 
         verify(userRepository, times(1)).save(any(User.class));
@@ -154,9 +160,9 @@ class AuthControllerTest {
 
     @Test
     void stateMismatchIsRejected() throws Exception {
-        MockHttpSession session = startOAuth();
+        Cookie session = startOAuth();
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/callback").session(session).param("code", "auth-code").param("state", "not-the-real-state"))
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code").param("state", "not-the-real-state"))
                 .andExpect(status().isBadRequest());
 
         wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
@@ -176,23 +182,184 @@ class AuthControllerTest {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
                 .willReturn(aResponse().withStatus(401).withBody("{}")));
 
-        MockHttpSession session = startOAuth();
+        Cookie session = startOAuth();
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/callback").session(session).param("code", "auth-code").param("state", capturedState))
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code").param("state", capturedState))
                 .andExpect(status().isBadGateway());
 
         wireMock.verify(0, getRequestedFor(urlEqualTo("/Platform/User/GetMembershipsForCurrentUser/")));
     }
 
+    @Test
+    void oauthStartIssuesHttpOnlyLaxSessionCookie() throws Exception {
+        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/oauth/start"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String setCookie = result.getResponse().getHeader("Set-Cookie");
+        assertThat(setCookie).startsWith("SESSION=").contains("Secure").contains("HttpOnly").contains("SameSite=Lax");
+    }
+
+    @Test
+    void loginEstablishesSessionThatMeRecognises() throws Exception {
+        Cookie preLoginSession = startOAuth();
+        Cookie authenticatedSession = completeLogin(preLoginSession, 7L, "444444", "SessionGuardian", false);
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me").cookie(authenticatedSession))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": 7, "displayName": "SessionGuardian", "needsReauth": false}
+                        """, true));
+    }
+
+    @Test
+    void meReportsNeedsReauthFromTokenRow() throws Exception {
+        Cookie authenticatedSession = completeLogin(startOAuth(), 8L, "555555", "StaleGuardian", true);
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me").cookie(authenticatedSession))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": 8, "needsReauth": true}
+                        """));
+    }
+
+    @Test
+    void loginRegeneratesSessionIdSoPreLoginIdIsNotAuthenticated() throws Exception {
+        Cookie preLoginSession = startOAuth();
+        Cookie authenticatedSession = completeLogin(preLoginSession, 9L, "666666", "FixationGuardian", false);
+
+        assertThat(authenticatedSession.getValue()).isNotEqualTo(preLoginSession.getValue());
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me").cookie(preLoginSession))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void meWithoutSessionReturns401Json() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {"error": "unauthorized"}
+                        """, true));
+    }
+
+    @Test
+    void protectedRouteWithoutSessionReturns401NotRedirect() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/some-protected-route"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().json("""
+                        {"error": "unauthorized"}
+                        """, true));
+    }
+
+    @Test
+    void healthCheckStaysPublic() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/actuator/health"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutInvalidatesSessionAndLeavesTokenRowAlone() throws Exception {
+        Cookie authenticatedSession = completeLogin(startOAuth(), 11L, "777777", "LogoutGuardian", false);
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me").cookie(authenticatedSession))
+                .andExpect(status().isOk());
+        clearInvocations(tokenRepository);
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/logout").cookie(authenticatedSession))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("SESSION", 0));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me").cookie(authenticatedSession))
+                .andExpect(status().isUnauthorized());
+        verify(tokenRepository, never()).save(any());
+        verify(tokenRepository, never()).delete(any());
+        verify(tokenRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void logoutIsIdempotent() throws Exception {
+        Cookie authenticatedSession = completeLogin(startOAuth(), 12L, "888888", "TwiceGuardian", false);
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/logout").cookie(authenticatedSession))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/logout").cookie(authenticatedSession))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/logout"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void credentialedPreflightFromAllowedOriginIsAccepted() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.options("/api/auth/me")
+                        .header("Origin", "https://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    void credentialedRequestFromAllowedOriginCarriesCorsHeaders() throws Exception {
+        Cookie authenticatedSession = completeLogin(startOAuth(), 13L, "999999", "CorsGuardian", false);
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/auth/me")
+                        .header("Origin", "https://localhost:5173")
+                        .cookie(authenticatedSession))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    void preflightFromOtherOriginIsRejected() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.options("/api/auth/me")
+                        .header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
     private String capturedState;
 
-    private MockHttpSession startOAuth() throws Exception {
+    /** Completes the callback for a stubbed Bungie account and returns the post-login session cookie. */
+    private Cookie completeLogin(Cookie preLoginSession, Long userId, String membershipId, String displayName, boolean needsReauth)
+            throws Exception {
+        stubSuccessfulTokenExchange("access-" + membershipId, "refresh-" + membershipId);
+        stubSuccessfulMembershipLookup(membershipId, displayName);
+        when(userRepository.findByBungieMembershipId(membershipId)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", userId);
+            return user;
+        });
+        when(tokenRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(tokenRepository.save(any(BungieOAuthToken.class))).thenAnswer(invocation -> {
+            BungieOAuthToken saved = invocation.getArgument(0);
+            saved.setNeedsReauth(needsReauth);
+            when(tokenRepository.findByUserId(userId)).thenReturn(Optional.of(saved));
+            return saved;
+        });
+
+        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/callback")
+                        .cookie(preLoginSession).param("code", "auth-code").param("state", capturedState))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie sessionCookie = result.getResponse().getCookie("SESSION");
+        assertThat(sessionCookie).isNotNull();
+        return sessionCookie;
+    }
+
+    /** Starts the OAuth flow and returns the session cookie a browser would carry into the callback. */
+    private Cookie startOAuth() throws Exception {
         MvcResult result = mockMvc.perform(MockMvcRequestBuilders.post("/api/auth/oauth/start"))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         capturedState = extractState(body.get("authorizeUrl").asText());
-        return (MockHttpSession) result.getRequest().getSession();
+        Cookie sessionCookie = result.getResponse().getCookie("SESSION");
+        assertThat(sessionCookie).isNotNull();
+        return sessionCookie;
     }
 
     private static String extractState(String authorizeUrl) {

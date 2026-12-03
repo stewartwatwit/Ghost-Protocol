@@ -12,3 +12,8 @@ server:
 
 bungie:
   redirect-uri: https://localhost:8443/callback
+
+app:
+  cors:
+    # Vite dev server's default origin; production's origin is set at M9.
+    allowed-origins: https://localhost:5173
