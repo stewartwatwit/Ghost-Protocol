@@ -27,6 +27,7 @@ This replaces the earlier rule that review was user-triggered only; the working 
 - **Test plan** checklist once the step adds automated tests to report. Non-testable changes (pure docs/config) stay prose-only — no empty checklist.
 - No requirement to file a GitHub issue per step; the roadmap line is the ticket. File a real issue only for something worth tracking independently (a bug, a deferred follow-up).
 - Running Matt Pocock's `to-spec` skill against a non-issue item (a roadmap step, etc.) writes the resulting spec into the "Current Spec" note in the Obsidian vault instead of opening a GitHub issue. If that note already holds a spec, overwrite it — it's left over from the previous step.
+- Likewise, running Matt Pocock's `to-tickets` skill against a roadmap step writes the tickets into a single "Current Tickets" note in the Obsidian vault (one section per ticket, with its blockers and acceptance criteria) instead of opening GitHub issues. Overwrite it at each new step.
 - Closing comments skip the standard `.env`/`tokens.json`-gitignore boilerplate unless the PR actually touched that area.
 
 ## Docs updated alongside code
