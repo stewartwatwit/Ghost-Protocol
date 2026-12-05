@@ -32,7 +32,7 @@ This replaces the earlier rule that review was user-triggered only; the working 
 
 ## Docs updated alongside code
 
-- **Roadmap**: every time a step lands, check off the completed item(s) in `docs/DEVELOPMENT_ROADMAP.md` with a link to its PR, and note in-progress ones (PR link + what's left).
+- **Roadmap**: at the start of every new step, check `docs/DEVELOPMENT_ROADMAP.md` for the item(s) it covers. Every time a step lands, check off the completed item(s) with a link to its PR, and note in-progress ones (PR link + what's left).
 - **Design docs** (`SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, etc.): left as-is by default. Update only when a step makes a substantial, deliberate deviation from them worth recording — not proactively on every touch.
 - **`docs/CHANGELOG.md`**: appended once per milestone closeout, not per-PR.
 - **CI**: intentionally deferred to M9. Until then, "tests pass" means the local run during the write → run → review flow, not a CI gate.
