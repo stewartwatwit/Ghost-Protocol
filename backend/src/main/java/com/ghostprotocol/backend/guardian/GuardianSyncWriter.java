@@ -49,41 +49,40 @@ class GuardianSyncWriter {
             existingByCard.put(card, existing);
         }
 
+        // Honors ticket 01's null-vs-empty contract: a null characters() means
+        // the component is unavailable (missing or privacy-gated), so existing
+        // Character rows are left alone rather than wiped; a non-null list,
+        // empty included, is a confirmed result. Computed up front so the
+        // primary's status rides along with its one upsertAccount save below,
+        // instead of needing a second save afterward.
+        String primaryCharactersStatus = profile == null ? null : profile.characters() == null ? "absent" : "present";
+
         LinkedDestinyAccount primaryAccount = null;
         for (LinkedProfileCard card : cards) {
-            LinkedDestinyAccount account = upsertAccount(userId, card, existingByCard.get(card));
-            if (card == primary) {
+            boolean isPrimary = card == primary;
+            LinkedDestinyAccount account = upsertAccount(userId, card, existingByCard.get(card),
+                    isPrimary ? primaryCharactersStatus : null);
+            if (isPrimary) {
                 primaryAccount = account;
             }
         }
 
         if (primaryAccount != null && profile != null) {
-            applyCharactersComponent(userId, primaryAccount, profile);
-        }
-    }
-
-    /**
-     * Honors ticket 01's null-vs-empty contract: a null characters() means
-     * the component is unavailable (missing or privacy-gated), so existing
-     * Character rows are left alone rather than wiped; a non-null list,
-     * empty included, is a confirmed result and drives the normal upsert.
-     */
-    private void applyCharactersComponent(Long userId, LinkedDestinyAccount primaryAccount, ProfileSnapshot profile) {
-        if (profile.characters() == null) {
-            log.info("Characters component unavailable for linkedDestinyAccountId={}, leaving existing characters untouched",
-                    primaryAccount.getId());
-            primaryAccount.setCharactersComponentStatus("absent");
-        } else {
-            for (CharacterSnapshot snapshot : profile.characters()) {
-                upsertCharacter(primaryAccount.getId(), snapshot, profile.responseMintedTimestamp());
+            if (profile.characters() == null) {
+                log.info("Characters component unavailable for linkedDestinyAccountId={}, leaving existing characters untouched",
+                        primaryAccount.getId());
+            } else {
+                for (CharacterSnapshot snapshot : profile.characters()) {
+                    upsertCharacter(primaryAccount.getId(), snapshot, profile.responseMintedTimestamp());
+                }
             }
-            primaryAccount.setCharactersComponentStatus("present");
+            cleanUpNonPrimaryAccounts(userId, primaryAccount.getId());
         }
-        accountRepository.save(primaryAccount);
-        deleteStaleCharacters(userId, primaryAccount.getId());
     }
 
-    private LinkedDestinyAccount upsertAccount(Long userId, LinkedProfileCard card, LinkedDestinyAccount existing) {
+    /** charactersComponentStatus is left untouched when null (every non-primary card). */
+    private LinkedDestinyAccount upsertAccount(
+            Long userId, LinkedProfileCard card, LinkedDestinyAccount existing, String charactersComponentStatus) {
         LinkedDestinyAccount account = existing != null ? existing : new LinkedDestinyAccount();
         account.setUserId(userId);
         account.setDestinyMembershipId(card.destinyMembershipId());
@@ -93,6 +92,9 @@ class GuardianSyncWriter {
         account.setCrossSaveOverrideType(card.crossSaveOverride());
         account.setApplicableMembershipTypes(card.applicableMembershipTypes().toArray(new Integer[0]));
         account.setLastProfileSyncAt(Instant.now());
+        if (charactersComponentStatus != null) {
+            account.setCharactersComponentStatus(charactersComponentStatus);
+        }
         return accountRepository.save(account);
     }
 
@@ -114,16 +116,19 @@ class GuardianSyncWriter {
     }
 
     /**
-     * An account that held characters from a prior sync but lost primary
-     * status this run gets cleaned up, its stale status reset to unknown
-     * alongside its stale Character rows.
+     * Every non-primary account this user holds gets its stale Character
+     * rows deleted (relevant the run an account loses primary status) and,
+     * if not already unknown, its characters_component_status reset to
+     * unknown — skipping the no-op save once it's settled there.
      */
-    private void deleteStaleCharacters(Long userId, Long primaryAccountId) {
+    private void cleanUpNonPrimaryAccounts(Long userId, Long primaryAccountId) {
         for (LinkedDestinyAccount account : accountRepository.findByUserId(userId)) {
             if (!account.getId().equals(primaryAccountId)) {
                 characterRepository.deleteAllByLinkedDestinyAccountId(account.getId());
-                account.setCharactersComponentStatus("unknown");
-                accountRepository.save(account);
+                if (!"unknown".equals(account.getCharactersComponentStatus())) {
+                    account.setCharactersComponentStatus("unknown");
+                    accountRepository.save(account);
+                }
             }
         }
     }
