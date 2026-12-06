@@ -49,6 +49,10 @@ public class LinkedDestinyAccount {
     @Column(name = "last_profile_sync_at")
     private Instant lastProfileSyncAt;
 
+    /** `present`/`absent`/`unknown`, same vocabulary as `activity_participant.weapon_data_status`. */
+    @Column(name = "characters_component_status", nullable = false)
+    private String charactersComponentStatus = "unknown";
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -123,6 +127,14 @@ public class LinkedDestinyAccount {
 
     public void setLastProfileSyncAt(Instant lastProfileSyncAt) {
         this.lastProfileSyncAt = lastProfileSyncAt;
+    }
+
+    public String getCharactersComponentStatus() {
+        return charactersComponentStatus;
+    }
+
+    public void setCharactersComponentStatus(String charactersComponentStatus) {
+        this.charactersComponentStatus = charactersComponentStatus;
     }
 
     public Instant getCreatedAt() {

@@ -15,7 +15,7 @@ record ProfileEnvelope(@JsonProperty("Response") ProfileResponseDto response) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record CharactersComponentDto(Map<String, CharacterDto> data) {
+    record CharactersComponentDto(Map<String, CharacterDto> data, Boolean disabled) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

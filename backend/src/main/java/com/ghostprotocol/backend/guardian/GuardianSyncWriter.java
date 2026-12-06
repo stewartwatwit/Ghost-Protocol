@@ -3,6 +3,8 @@ package com.ghostprotocol.backend.guardian;
 import com.ghostprotocol.backend.bungie.CharacterSnapshot;
 import com.ghostprotocol.backend.bungie.LinkedProfileCard;
 import com.ghostprotocol.backend.bungie.ProfileSnapshot;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,8 @@ import java.util.Map;
  */
 @Service
 class GuardianSyncWriter {
+
+    private static final Logger log = LoggerFactory.getLogger(GuardianSyncWriter.class);
 
     private final LinkedDestinyAccountRepository accountRepository;
     private final CharacterRepository characterRepository;
@@ -45,20 +49,38 @@ class GuardianSyncWriter {
             existingByCard.put(card, existing);
         }
 
-        Long primaryAccountId = null;
+        LinkedDestinyAccount primaryAccount = null;
         for (LinkedProfileCard card : cards) {
             LinkedDestinyAccount account = upsertAccount(userId, card, existingByCard.get(card));
             if (card == primary) {
-                primaryAccountId = account.getId();
+                primaryAccount = account;
             }
         }
 
-        if (primaryAccountId != null && profile != null) {
-            for (CharacterSnapshot snapshot : profile.characters()) {
-                upsertCharacter(primaryAccountId, snapshot, profile.responseMintedTimestamp());
-            }
-            deleteStaleCharacters(userId, primaryAccountId);
+        if (primaryAccount != null && profile != null) {
+            applyCharactersComponent(userId, primaryAccount, profile);
         }
+    }
+
+    /**
+     * Honors ticket 01's null-vs-empty contract: a null characters() means
+     * the component is unavailable (missing or privacy-gated), so existing
+     * Character rows are left alone rather than wiped; a non-null list,
+     * empty included, is a confirmed result and drives the normal upsert.
+     */
+    private void applyCharactersComponent(Long userId, LinkedDestinyAccount primaryAccount, ProfileSnapshot profile) {
+        if (profile.characters() == null) {
+            log.info("Characters component unavailable for linkedDestinyAccountId={}, leaving existing characters untouched",
+                    primaryAccount.getId());
+            primaryAccount.setCharactersComponentStatus("absent");
+        } else {
+            for (CharacterSnapshot snapshot : profile.characters()) {
+                upsertCharacter(primaryAccount.getId(), snapshot, profile.responseMintedTimestamp());
+            }
+            primaryAccount.setCharactersComponentStatus("present");
+        }
+        accountRepository.save(primaryAccount);
+        deleteStaleCharacters(userId, primaryAccount.getId());
     }
 
     private LinkedDestinyAccount upsertAccount(Long userId, LinkedProfileCard card, LinkedDestinyAccount existing) {
@@ -91,11 +113,17 @@ class GuardianSyncWriter {
         characterRepository.save(character);
     }
 
-    /** An account that held characters from a prior sync but lost primary status this run gets cleaned up. */
+    /**
+     * An account that held characters from a prior sync but lost primary
+     * status this run gets cleaned up, its stale status reset to unknown
+     * alongside its stale Character rows.
+     */
     private void deleteStaleCharacters(Long userId, Long primaryAccountId) {
         for (LinkedDestinyAccount account : accountRepository.findByUserId(userId)) {
             if (!account.getId().equals(primaryAccountId)) {
                 characterRepository.deleteAllByLinkedDestinyAccountId(account.getId());
+                account.setCharactersComponentStatus("unknown");
+                accountRepository.save(account);
             }
         }
     }

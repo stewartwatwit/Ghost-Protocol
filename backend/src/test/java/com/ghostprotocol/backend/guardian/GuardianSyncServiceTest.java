@@ -101,7 +101,8 @@ class GuardianSyncServiceTest {
         guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
 
         wireMock.verify(getRequestedFor(urlEqualTo("/Platform/Destiny2/3/Profile/AAA/?components=200")));
-        verify(accountRepository, times(2)).save(any(LinkedDestinyAccount.class));
+        // 2 cards upserted, plus 1 extra save on the primary for its characters_component_status transition.
+        verify(accountRepository, times(3)).save(any(LinkedDestinyAccount.class));
 
         ArgumentCaptor<Character> characterCaptor = ArgumentCaptor.forClass(Character.class);
         verify(characterRepository).save(characterCaptor.capture());
@@ -126,7 +127,63 @@ class GuardianSyncServiceTest {
         guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
 
         wireMock.verify(getRequestedFor(urlEqualTo("/Platform/Destiny2/3/Profile/AAA/?components=200")));
-        verify(accountRepository).save(any(LinkedDestinyAccount.class));
+        verify(accountRepository, times(2)).save(any(LinkedDestinyAccount.class));
+    }
+
+    @Test
+    void unavailableCharactersFetchLeavesExistingCharactersUntouchedAndSetsStatusAbsent() {
+        LinkedDestinyAccount existing = new LinkedDestinyAccount();
+        ReflectionTestUtils.setField(existing, "id", 55L);
+        existing.setUserId(1L);
+        existing.setDestinyMembershipId("AAA");
+        existing.setMembershipType(3);
+        existing.setCharactersComponentStatus("present");
+        when(accountRepository.findByDestinyMembershipIdAndMembershipType("AAA", 3))
+                .thenReturn(Optional.of(existing));
+
+        stubLinkedProfiles("""
+                {
+                  "Response": { "profiles": [
+                    { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
+                      "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
+                  ] }
+                }
+                """);
+        stubProfile(3, "AAA", """
+                { "Response": { "characters": { "disabled": true }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                """);
+
+        guardianSyncService.sync(userWithId(1L, "999"), "the-access-token");
+
+        verify(characterRepository, never()).save(any());
+        verify(characterRepository, never()).deleteAllByLinkedDestinyAccountId(any());
+
+        ArgumentCaptor<LinkedDestinyAccount> accountCaptor = ArgumentCaptor.forClass(LinkedDestinyAccount.class);
+        verify(accountRepository, times(2)).save(accountCaptor.capture());
+        assertThat(accountCaptor.getValue().getCharactersComponentStatus()).isEqualTo("absent");
+    }
+
+    @Test
+    void confirmedZeroCharactersFetchSetsStatusPresent() {
+        stubLinkedProfiles("""
+                {
+                  "Response": { "profiles": [
+                    { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
+                      "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
+                  ] }
+                }
+                """);
+        stubProfile(3, "AAA", """
+                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                """);
+
+        guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
+
+        verify(characterRepository, never()).save(any());
+
+        ArgumentCaptor<LinkedDestinyAccount> accountCaptor = ArgumentCaptor.forClass(LinkedDestinyAccount.class);
+        verify(accountRepository, times(2)).save(accountCaptor.capture());
+        assertThat(accountCaptor.getValue().getCharactersComponentStatus()).isEqualTo("present");
     }
 
     @Test
@@ -196,6 +253,7 @@ class GuardianSyncServiceTest {
         formerPrimary.setUserId(1L);
         formerPrimary.setDestinyMembershipId("OLD");
         formerPrimary.setMembershipType(1);
+        formerPrimary.setCharactersComponentStatus("present");
 
         LinkedDestinyAccount newPrimary = new LinkedDestinyAccount();
         ReflectionTestUtils.setField(newPrimary, "id", 20L);
@@ -227,6 +285,9 @@ class GuardianSyncServiceTest {
 
         verify(characterRepository).deleteAllByLinkedDestinyAccountId(10L);
         verify(characterRepository, never()).deleteAllByLinkedDestinyAccountId(20L);
+        // Once from the initial card upsert, once more from deleteStaleCharacters' status reset.
+        verify(accountRepository, times(2)).save(formerPrimary);
+        assertThat(formerPrimary.getCharactersComponentStatus()).isEqualTo("unknown");
     }
 
     @Test
@@ -264,9 +325,10 @@ class GuardianSyncServiceTest {
         guardianSyncService.sync(userWithId(1L, "999"), "the-access-token");
 
         ArgumentCaptor<LinkedDestinyAccount> accountCaptor = ArgumentCaptor.forClass(LinkedDestinyAccount.class);
-        verify(accountRepository).save(accountCaptor.capture());
+        verify(accountRepository, times(2)).save(accountCaptor.capture());
         assertThat(accountCaptor.getValue().getId()).isEqualTo(55L);
         assertThat(accountCaptor.getValue().isCrossSavePrimary()).isTrue();
+        assertThat(accountCaptor.getValue().getCharactersComponentStatus()).isEqualTo("present");
 
         ArgumentCaptor<Character> characterCaptor = ArgumentCaptor.forClass(Character.class);
         verify(characterRepository).save(characterCaptor.capture());
