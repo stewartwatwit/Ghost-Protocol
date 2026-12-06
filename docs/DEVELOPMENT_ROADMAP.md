@@ -46,7 +46,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 ## M3 — Guardian Profiles
 
 - [ ] Implement `guardian` module: `GetLinkedProfiles` + `GetProfile` integration, cross-save-primary resolution, `LinkedDestinyAccount`/`Character` persistence. `BungieProfileClient`, `LinkedDestinyAccount`/`Character` entities and repositories, and `GuardianSyncService`/`GuardianSyncWriter` (cross-save resolution, cross-user conflict rollback, stale-character cleanup) are implemented, no caller wired up yet. See [PR #24](https://github.com/stewartwatwit/Ghost-Protocol/pull/24), pending merge.
-- [ ] Implement graceful handling of absent/privacy-gated components (no assumption that any component is always present).
+- [x] Implement graceful handling of absent/privacy-gated components (no assumption that any component is always present). `CharactersComponentDto` gained a `disabled` field; `BungieProfileClient.fetchProfile` now tells "Bungie withheld this data" (`null`) apart from "confirmed zero" (empty list). `GuardianSyncWriter` persists that via `linked_destiny_account.characters_component_status` (`present`/`absent`/`unknown`), leaving existing `Character` rows untouched on an unavailable fetch and resetting status to `unknown` on demotion. See [PR #25](https://github.com/stewartwatwit/Ghost-Protocol/pull/25), pending merge.
 - [ ] Implement Guardian profile REST endpoints, scoped to the requesting session's own account.
 - [ ] Tests: cross-save card resolution against representative fixture responses; absent-component handling; authorization (user A cannot read user B's characters).
 
