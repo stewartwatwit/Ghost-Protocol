@@ -140,7 +140,7 @@ class BungieProfileClientTest {
     }
 
     @Test
-    void fetchProfileWithNoCharactersComponentReturnsEmptyCharacterList() {
+    void fetchProfileWithNoCharactersComponentReturnsNull() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
                         { "Response": { "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
@@ -148,7 +148,51 @@ class BungieProfileClientTest {
 
         ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
 
-        assertThat(profile.characters()).isEmpty();
+        assertThat(profile.characters()).isNull();
+    }
+
+    @Test
+    void fetchProfileWithDisabledCharactersComponentReturnsNull() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
+                .willReturn(okJson("""
+                        {
+                          "Response": {
+                            "characters": { "disabled": true },
+                            "responseMintedTimestamp": "2026-12-01T00:00:00Z"
+                          }
+                        }
+                        """)));
+
+        ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
+
+        assertThat(profile.characters()).isNull();
+    }
+
+    @Test
+    void fetchProfileWithNullResponseReturnsNull() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
+                .willReturn(okJson("{}")));
+
+        ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
+
+        assertThat(profile.characters()).isNull();
+    }
+
+    @Test
+    void fetchProfileWithConfirmedZeroCharactersReturnsEmptyNonNullList() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
+                .willReturn(okJson("""
+                        {
+                          "Response": {
+                            "characters": { "data": {} },
+                            "responseMintedTimestamp": "2026-12-01T00:00:00Z"
+                          }
+                        }
+                        """)));
+
+        ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
+
+        assertThat(profile.characters()).isNotNull().isEmpty();
     }
 
     @Test

@@ -61,6 +61,7 @@ Index: `access_token_expires_at` (supports the refresh-ahead scheduler's scan qu
 | `cross_save_override_type` | `SMALLINT` | nullable, mirrors `crossSaveOverride` |
 | `applicable_membership_types` | `SMALLINT[]` | Postgres array — small fixed-shape list, not worth normalizing into its own table |
 | `last_profile_sync_at` | `TIMESTAMPTZ` | |
+| `characters_component_status` | `VARCHAR NOT NULL DEFAULT 'unknown'` | `present`, `absent`, `unknown` — same vocabulary as `activity_participant.weapon_data_status`; only this account's primary-flagged sync run updates it, to null-vs-empty-tell-apart an unavailable `Characters` (200) component from a confirmed-zero one |
 
 Constraint: `UNIQUE (destiny_membership_id, membership_type)` — the idempotent-upsert key; also prevents two internal users both claiming the same Destiny account.
 Index: `(user_id, is_cross_save_primary)` for the "get this user's primary account" query.

@@ -57,19 +57,7 @@ public class BungieProfileClient {
                 .body(ProfileEnvelope.class);
 
         ProfileEnvelope.ProfileResponseDto response = envelope.response();
-        Map<String, ProfileEnvelope.CharacterDto> charactersData = charactersDataOf(response);
-
-        List<CharacterSnapshot> characters = charactersData.values().stream()
-                .map(dto -> new CharacterSnapshot(
-                        dto.characterId(),
-                        dto.classType(),
-                        dto.raceType(),
-                        dto.genderType(),
-                        dto.light(),
-                        dto.dateLastPlayed(),
-                        parseMinutesPlayed(dto.minutesPlayedTotal()),
-                        dto.emblemPath()))
-                .toList();
+        List<CharacterSnapshot> characters = charactersOf(response);
 
         return new ProfileSnapshot(characters, response == null ? null : response.responseMintedTimestamp());
     }
@@ -81,11 +69,31 @@ public class BungieProfileClient {
         return envelope.response().profiles();
     }
 
-    private static Map<String, ProfileEnvelope.CharacterDto> charactersDataOf(ProfileEnvelope.ProfileResponseDto response) {
-        if (response == null || response.characters() == null || response.characters().data() == null) {
-            return Map.of();
+    /**
+     * null means "Bungie withheld this data" (no Response, no characters
+     * component, or disabled == true); a non-null, possibly-empty list means
+     * "confirmed" — ticket 01 of the absent/privacy-gated-components work.
+     */
+    private static List<CharacterSnapshot> charactersOf(ProfileEnvelope.ProfileResponseDto response) {
+        if (response == null || response.characters() == null) {
+            return null;
         }
-        return response.characters().data();
+        ProfileEnvelope.CharactersComponentDto component = response.characters();
+        if (Boolean.TRUE.equals(component.disabled())) {
+            return null;
+        }
+        Map<String, ProfileEnvelope.CharacterDto> data = component.data() == null ? Map.of() : component.data();
+        return data.values().stream()
+                .map(dto -> new CharacterSnapshot(
+                        dto.characterId(),
+                        dto.classType(),
+                        dto.raceType(),
+                        dto.genderType(),
+                        dto.light(),
+                        dto.dateLastPlayed(),
+                        parseMinutesPlayed(dto.minutesPlayedTotal()),
+                        dto.emblemPath()))
+                .toList();
     }
 
     private static Integer parseMinutesPlayed(String minutesPlayedTotal) {
