@@ -31,27 +31,11 @@ public class GuardianSyncService {
             return;
         }
 
-        LinkedProfileCard primary = resolvePrimary(cards);
+        LinkedProfileCard primary = MainAccountRule.resolve(cards, LinkedProfileCard::isCrossSavePrimary);
         ProfileSnapshot profile = primary == null
                 ? null
                 : bungieProfileClient.fetchProfile(primary.destinyMembershipId(), primary.membershipType(), accessToken);
 
         guardianSyncWriter.applySync(user.getId(), cards, primary, profile);
-    }
-
-    /**
-     * The isCrossSavePrimary-flagged card wins; with none flagged, a lone
-     * card is treated as primary by default; otherwise no primary is
-     * resolved, per API_FEASIBILITY.md section 2's design decision.
-     */
-    private static LinkedProfileCard resolvePrimary(List<LinkedProfileCard> cards) {
-        List<LinkedProfileCard> flaggedPrimary = cards.stream().filter(LinkedProfileCard::isCrossSavePrimary).toList();
-        if (flaggedPrimary.size() == 1) {
-            return flaggedPrimary.get(0);
-        }
-        if (flaggedPrimary.isEmpty() && cards.size() == 1) {
-            return cards.get(0);
-        }
-        return null;
     }
 }
