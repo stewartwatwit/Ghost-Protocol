@@ -76,6 +76,18 @@ Derived/rollup read models (weapon-usage-over-time, win-rate trends, K/D and KAD
 8. **Scheduled refresh:** a background job scans the token table for rows nearing expiry and refreshes each via the refresh-token grant. If a refresh fails because the refresh token itself is expired/revoked, the account is flagged `needs_reauth = true` and surfaced to the frontend (per `PRODUCT_REQUIREMENTS.md` §7) — it never silently retries forever.
 9. **Every outbound Bungie call** attaches the current valid access token (Bearer) **and** the `X-API-Key` header unconditionally — the API key is required regardless of endpoint auth requirements.
 
+## Login-Triggered Guardian Sync
+
+A new user has no characters, so the per-character `ingestion` jobs below can't start them off. Instead, every successful login starts a Guardian sync (`GetLinkedProfiles` + `GetProfile`) in the background; the recurring `ingestion` job still handles refreshing existing users' activity data.
+
+1. Login saves the user and token, flushes the user update, then publishes a user-logged-in event (user ID only, never a token) inside the login transaction. `auth` knows nothing about `guardian`.
+2. A `guardian` listener runs in that same transaction. If the user's `guardian_sync` row is `pending` and under 5 minutes old, it stops (the running sync is enough). Otherwise it sets the row to `pending` with a new start time and requests a sync. A rolled-back login writes no row and starts nothing.
+3. After commit, a background thread (Spring's built-in executor, 2 threads, queue of 100) gets the access token from `auth`'s `AccessTokenService` and runs the existing Guardian sync. No database transaction is held open across the Bungie calls, and Bungie profile calls time out (5s connect, 10s read).
+4. The outcome is saved as `succeeded` or `failed` with a finish time. Zero linked accounts and characters Bungie withholds are `succeeded`; a Bungie error or timeout, an account owned by another user, or a missing token is `failed`, logged with the cause and user ID. A failed sync leaves previously saved data as it was. There are no automatic retries: the next login is the retry.
+5. `GET /api/guardian/profile` returns `sync: { status, startedAt, finishedAt }` (or `null` for a user with no row) so the UI can tell loading, ready and failed apart. A `pending` row 5 or more minutes old is reported as `failed`, so a sync lost to a restart doesn't look like it's loading forever.
+
+Two logins in quick succession for the same user are serialised by the user-row lock the flush takes, so the second sees the first's `pending` row and starts no second sync.
+
 ## Data Ingestion / Sync Flow
 
 1. **Trigger:** the `ingestion` scheduler enqueues a `sync_job` row per character on a tunable interval — not a direct call from the cron trigger into business logic, so job execution is observable and retryable independently of the trigger itself. (On the chosen free-tier deployment, this trigger is an external GitHub Actions ping — see `DEPLOYMENT_PLAN.md`.)
