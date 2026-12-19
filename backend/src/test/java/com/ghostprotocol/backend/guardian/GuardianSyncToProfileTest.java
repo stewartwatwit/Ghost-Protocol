@@ -207,7 +207,8 @@ class GuardianSyncToProfileTest {
     }
 
     private static void stubLinkedProfiles(User user, String... cards) {
-        stubBungie("/Platform/Destiny2/254/Profile/" + user.getBungieMembershipId() + "/LinkedProfiles/", """
+        stubBungie("/Platform/Destiny2/254/Profile/" + user.getBungieMembershipId()
+                + "/LinkedProfiles/?getAllMemberships=true", """
                 {
                   "profiles": [ %s ],
                   "bnetMembership": {

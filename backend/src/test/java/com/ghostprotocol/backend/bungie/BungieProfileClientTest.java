@@ -31,7 +31,7 @@ class BungieProfileClientTest {
 
     @Test
     void getLinkedProfilesRequestsBungieNextAndMapsEveryCard() {
-        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/"))
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
                 .withHeader("Authorization", equalTo("Bearer the-access-token"))
                 .willReturn(okJson("""
@@ -67,8 +67,19 @@ class BungieProfileClientTest {
     }
 
     @Test
+    void getLinkedProfilesAsksForAllMemberships() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
+                .willReturn(okJson("{ \"Response\": { \"profiles\": [] } }")));
+
+        client.getLinkedProfiles("111111", "the-access-token");
+
+        wireMock.verify(getRequestedFor(
+                urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true")));
+    }
+
+    @Test
     void getLinkedProfilesWithNoCardsReturnsEmptyList() {
-        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/"))
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
                 .willReturn(okJson("""
                         { "Response": { "profiles": [] } }
                         """)));
@@ -214,12 +225,13 @@ class BungieProfileClientTest {
 
     @Test
     void bothCallsAttachBearerAuthorization() {
-        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/"))
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
                 .willReturn(okJson("{ \"Response\": { \"profiles\": [] } }")));
 
         client.getLinkedProfiles("111111", "the-access-token");
 
-        wireMock.verify(getRequestedFor(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/"))
+        wireMock.verify(getRequestedFor(
+                        urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
                 .withHeader("Authorization", equalTo("Bearer the-access-token")));
     }
 }

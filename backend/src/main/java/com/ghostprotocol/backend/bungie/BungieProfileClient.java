@@ -30,7 +30,8 @@ public class BungieProfileClient {
     /** membershipType is fixed to BungieNext (254) so cross-save resolution comes from the Bungie.net identity. */
     public List<LinkedProfileCard> getLinkedProfiles(String bungieMembershipId, String accessToken) {
         LinkedProfilesEnvelope envelope = restClient.get()
-                .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId + "/LinkedProfiles/")
+                .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId
+                        + "/LinkedProfiles/?getAllMemberships=true")
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .body(LinkedProfilesEnvelope.class);
