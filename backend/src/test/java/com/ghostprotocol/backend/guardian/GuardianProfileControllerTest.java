@@ -66,6 +66,13 @@ class GuardianProfileControllerTest {
     }
 
     @Test
+    void userWithNoSyncRowGetsNullSync() throws Exception {
+        mockMvc.perform(get(PATH).with(loggedInAs(userA)))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"sync\":null}"));
+    }
+
+    @Test
     void nothingSyncedReturnsEmptyLinkedAccounts() throws Exception {
         mockMvc.perform(get(PATH).with(loggedInAs(userA)))
                 .andExpect(status().isOk())

@@ -6,16 +6,22 @@ import com.ghostprotocol.backend.auth.UserLoggedInEvent;
 import com.ghostprotocol.backend.auth.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.Instant;
+
 /**
  * Runs the Guardian sync in the background after every committed login, so a
  * Bungie problem can never block signing in. No retries: the next login is
- * the retry. Deliberately not transactional, so no database transaction is
- * open during the Bungie calls.
+ * the retry. The sync's state is saved as pending inside the login
+ * transaction (so a rolled-back login leaves no row and starts nothing); the
+ * background run itself is deliberately not transactional, so no database
+ * transaction is open during the Bungie calls.
  */
 @Component
 public class GuardianLoginSync {
@@ -25,25 +31,55 @@ public class GuardianLoginSync {
     private final UserRepository userRepository;
     private final AccessTokenService accessTokenService;
     private final GuardianSyncService guardianSyncService;
+    private final GuardianSyncRepository syncRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     GuardianLoginSync(
             UserRepository userRepository,
             AccessTokenService accessTokenService,
-            GuardianSyncService guardianSyncService) {
+            GuardianSyncService guardianSyncService,
+            GuardianSyncRepository syncRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.accessTokenService = accessTokenService;
         this.guardianSyncService = guardianSyncService;
+        this.syncRepository = syncRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
+    /** Runs synchronously inside the login transaction. */
+    @EventListener
+    public void onLogin(UserLoggedInEvent event) {
+        GuardianSync row = syncRepository.findByUserId(event.userId()).orElseGet(GuardianSync::new);
+        row.setUserId(event.userId());
+        row.setStatus(GuardianSyncStatus.pending);
+        row.setStartedAt(Instant.now());
+        row.setFinishedAt(null);
+        syncRepository.save(row);
+        eventPublisher.publishEvent(new GuardianSyncRequested(event.userId()));
     }
 
     @Async("applicationTaskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onLogin(UserLoggedInEvent event) {
+    public void runSync(GuardianSyncRequested event) {
+        GuardianSyncStatus outcome;
         try {
             User user = userRepository.findById(event.userId())
                     .orElseThrow(() -> new IllegalStateException("User not found: " + event.userId()));
             guardianSyncService.sync(user, accessTokenService.accessTokenFor(event.userId()));
+            outcome = GuardianSyncStatus.succeeded;
         } catch (RuntimeException e) {
             log.error("Guardian sync failed for userId={}", event.userId(), e);
+            outcome = GuardianSyncStatus.failed;
         }
+        recordOutcome(event.userId(), outcome);
+    }
+
+    private void recordOutcome(Long userId, GuardianSyncStatus outcome) {
+        syncRepository.findByUserId(userId).ifPresent(row -> {
+            row.setStatus(outcome);
+            row.setFinishedAt(Instant.now());
+            syncRepository.save(row);
+        });
     }
 }

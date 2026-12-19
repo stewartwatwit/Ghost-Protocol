@@ -4,7 +4,11 @@ import java.time.Instant;
 import java.util.List;
 
 /** Response shape for GET /api/guardian/profile: saved data only, raw Bungie enum ints passed through. */
-public record GuardianProfileResponse(List<LinkedAccount> linkedAccounts) {
+public record GuardianProfileResponse(List<LinkedAccount> linkedAccounts, SyncState sync) {
+
+    /** The latest sync's state; the whole field is null for a user with no sync row. */
+    public record SyncState(String status, Instant startedAt, Instant finishedAt) {
+    }
 
     public record LinkedAccount(
             Long id,

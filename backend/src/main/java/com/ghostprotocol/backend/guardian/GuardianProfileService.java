@@ -2,6 +2,7 @@ package com.ghostprotocol.backend.guardian;
 
 import com.ghostprotocol.backend.guardian.GuardianProfileResponse.GuardianCharacter;
 import com.ghostprotocol.backend.guardian.GuardianProfileResponse.LinkedAccount;
+import com.ghostprotocol.backend.guardian.GuardianProfileResponse.SyncState;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +21,15 @@ public class GuardianProfileService {
 
     private final LinkedDestinyAccountRepository accountRepository;
     private final CharacterRepository characterRepository;
+    private final GuardianSyncRepository syncRepository;
 
     public GuardianProfileService(
-            LinkedDestinyAccountRepository accountRepository, CharacterRepository characterRepository) {
+            LinkedDestinyAccountRepository accountRepository,
+            CharacterRepository characterRepository,
+            GuardianSyncRepository syncRepository) {
         this.accountRepository = accountRepository;
         this.characterRepository = characterRepository;
+        this.syncRepository = syncRepository;
     }
 
     @Transactional(readOnly = true)
@@ -53,7 +58,10 @@ public class GuardianProfileService {
                         account.getCharactersComponentStatus(),
                         charactersByAccountId.getOrDefault(account.getId(), List.of())))
                 .toList();
-        return new GuardianProfileResponse(linkedAccounts);
+        SyncState sync = syncRepository.findByUserId(userId)
+                .map(row -> new SyncState(row.getStatus().name(), row.getStartedAt(), row.getFinishedAt()))
+                .orElse(null);
+        return new GuardianProfileResponse(linkedAccounts, sync);
     }
 
     private static GuardianCharacter toCharacter(Character character) {

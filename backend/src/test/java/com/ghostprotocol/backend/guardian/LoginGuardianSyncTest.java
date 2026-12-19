@@ -78,8 +78,13 @@ class LoginGuardianSyncTest {
     @Autowired
     private CharacterRepository characterRepository;
 
+    @Autowired
+    private GuardianSyncRepository syncRepository;
+
     @BeforeEach
     void setUp() {
+        wireMock.resetAll();
+        syncRepository.deleteAll();
         characterRepository.deleteAll();
         accountRepository.deleteAll();
         tokenRepository.deleteAll();
@@ -93,29 +98,87 @@ class LoginGuardianSyncTest {
 
         Cookie session = logIn("10000001");
 
-        JsonNode profile = awaitProfile(session, LoginGuardianSyncTest::hasAccounts);
+        JsonNode profile = awaitProfile(session, LoginGuardianSyncTest::hasFinished);
         assertThat(profile.at("/linkedAccounts/0/destinyMembershipId").asText()).isEqualTo("steam-a");
         assertThat(profile.at("/linkedAccounts/0/characters/0/destinyCharacterId").asText()).isEqualTo("hunter-a");
+        assertThat(profile.at("/sync/status").asText()).isEqualTo("succeeded");
+        assertThat(profile.at("/sync/startedAt").isTextual()).isTrue();
+        assertThat(profile.at("/sync/finishedAt").isTextual()).isTrue();
     }
 
     @Test
-    void loginSucceedsWhenBungieDestinyDataIsDown() throws Exception {
+    void loginSucceedsWhenBungieDestinyDataIsDownAndTheSyncIsReportedFailed() throws Exception {
         stubLinkedProfiles("10000001", aResponse().withStatus(500));
 
-        logIn("10000001");
+        Cookie session = logIn("10000001");
 
-        await().atMost(TIME_LIMIT).untilAsserted(() -> wireMock.verify(1, linkedProfilesRequests()));
+        JsonNode profile = awaitProfile(session, LoginGuardianSyncTest::hasFinished);
+        assertThat(profile.at("/sync/status").asText()).isEqualTo("failed");
+        assertThat(profile.at("/sync/finishedAt").isTextual()).isTrue();
+        assertThat(profile.get("linkedAccounts")).isEmpty();
     }
 
     @Test
-    void loginRespondsBeforeASlowSyncFinishes() throws Exception {
+    void loginRespondsBeforeASlowSyncFinishesAndTheProfileShowsPendingMeanwhile() throws Exception {
         stubLinkedProfiles("10000001", okJson(linkedProfiles("steam-a")).withFixedDelay(SLOW_BUNGIE_MILLIS));
         stubCharacters("steam-a", "hunter-a");
 
         Cookie session = logIn("10000001");
 
-        assertThat(hasAccounts(profileOf(session))).isFalse();
-        awaitProfile(session, LoginGuardianSyncTest::hasAccounts);
+        JsonNode meanwhile = profileOf(session);
+        assertThat(hasAccounts(meanwhile)).isFalse();
+        assertThat(meanwhile.at("/sync/status").asText()).isEqualTo("pending");
+        assertThat(meanwhile.at("/sync/startedAt").isTextual()).isTrue();
+        assertThat(meanwhile.at("/sync/finishedAt").isNull()).isTrue();
+        assertThat(awaitProfile(session, LoginGuardianSyncTest::hasFinished).at("/sync/status").asText())
+                .isEqualTo("succeeded");
+    }
+
+    @Test
+    void logInWithZeroLinkedAccountsIsReportedSucceededWithAnEmptyProfile() throws Exception {
+        stubLinkedProfiles("10000001", okJson("{ \"Response\": { \"profiles\": [] } }"));
+
+        JsonNode profile = awaitProfile(logIn("10000001"), LoginGuardianSyncTest::hasFinished);
+
+        assertThat(profile.at("/sync/status").asText()).isEqualTo("succeeded");
+        assertThat(profile.get("linkedAccounts")).isEmpty();
+    }
+
+    @Test
+    void aFailedSyncKeepsThePreviouslySavedGuardians() throws Exception {
+        stubLinkedProfiles("10000001", okJson(linkedProfiles("steam-a")));
+        stubCharacters("steam-a", "hunter-a");
+        awaitProfile(logIn("10000001"), LoginGuardianSyncTest::hasFinished);
+
+        stubLinkedProfiles("10000001", aResponse().withStatus(500));
+        JsonNode profile = awaitProfile(logIn("10000001"), p -> "failed".equals(p.at("/sync/status").asText()));
+
+        assertThat(profile.at("/linkedAccounts/0/destinyMembershipId").asText()).isEqualTo("steam-a");
+        assertThat(profile.at("/linkedAccounts/0/characters/0/destinyCharacterId").asText()).isEqualTo("hunter-a");
+    }
+
+    @Test
+    void anAccountOwnedByAnotherUserFailsTheSyncWithoutChangingTheirData() throws Exception {
+        stubLinkedProfiles("10000001", okJson(linkedProfiles("steam-a")));
+        stubCharacters("steam-a", "hunter-a");
+        awaitProfile(logIn("10000001"), LoginGuardianSyncTest::hasFinished);
+
+        stubLinkedProfiles("10000002", okJson(linkedProfiles("steam-a")));
+        JsonNode other = awaitProfile(logIn("10000002"), LoginGuardianSyncTest::hasFinished);
+
+        assertThat(other.at("/sync/status").asText()).isEqualTo("failed");
+        assertThat(other.get("linkedAccounts")).isEmpty();
+    }
+
+    @Test
+    void aFailedLoginSavesNoSyncState() throws Exception {
+        stubTokenExchange();
+        wireMock.stubFor(WireMock.get(urlEqualTo("/Platform/User/GetMembershipsForCurrentUser/"))
+                .willReturn(aResponse().withStatus(500)));
+
+        callback(502);
+
+        assertThat(syncRepository.count()).isZero();
     }
 
     @Test
@@ -131,6 +194,11 @@ class LoginGuardianSyncTest {
 
     private static boolean hasAccounts(JsonNode profile) {
         return !profile.get("linkedAccounts").isEmpty();
+    }
+
+    private static boolean hasFinished(JsonNode profile) {
+        String status = profile.at("/sync/status").asText();
+        return status.equals("succeeded") || status.equals("failed");
     }
 
     private JsonNode awaitProfile(Cookie session, Predicate<JsonNode> condition) {
