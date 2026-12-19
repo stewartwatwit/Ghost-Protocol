@@ -169,6 +169,23 @@ class BungieProfileClientTest {
     }
 
     @Test
+    void fetchProfileWithCharactersComponentMissingItsDataReturnsNull() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
+                .willReturn(okJson("""
+                        {
+                          "Response": {
+                            "characters": { "privacy": 2 },
+                            "responseMintedTimestamp": "2026-12-01T00:00:00Z"
+                          }
+                        }
+                        """)));
+
+        ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
+
+        assertThat(profile.characters()).isNull();
+    }
+
+    @Test
     void fetchProfileWithNullResponseReturnsNull() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("{}")));

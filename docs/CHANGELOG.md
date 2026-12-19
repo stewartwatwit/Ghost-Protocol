@@ -158,3 +158,44 @@ Context note: M0's PGCR sampling (steps 5-8) deliberately used the account's
 highest-playtime character, since it was known to cover all six sampled
 activity types. Not a gap — multi-character ingestion is already handled by
 `SYSTEM_ARCHITECTURE.md`'s per-character `sync_checkpoint` design.
+
+## M1 closeout (catch-up entry, written 2026-12-18)
+
+M1 finished on 2026-11-30 without a closeout entry. Docs changes from that
+milestone, beyond Step 1 above:
+
+- **`DEVELOPMENT_ROADMAP.md`** — all M1 items checked off with PR links, plus
+  two deferrals: a separate Neon `dev` branch until there's a concrete need,
+  and containerizing the backend/frontend until M9.
+- **`docs/agents/`** — added, including `workflow.md` (branch/PR granularity,
+  automated review, when docs get updated).
+
+## M2 closeout (catch-up entry, written 2026-12-18)
+
+M2 (authentication) finished on 2026-12-03, also without an entry:
+
+- **`SYSTEM_ARCHITECTURE.md`** — the OAuth callback path corrected to
+  `GET /callback`, matching the redirect URI registered with Bungie.
+- **`DEVELOPMENT_ROADMAP.md`** — all M2 items checked off with PR links
+  (`stewartwatwit/Ghost-Protocol#19`, `#21`, `#23`).
+
+## M3 closeout (2026-12-18)
+
+M3 (Guardian profiles) shipped the linked-account/character sync, the
+`present`/`absent`/`unknown` status for withheld characters, and
+`GET /api/guardian/profile`. Docs changes:
+
+- **`DATABASE_DESIGN.md`** — added
+  `linked_destiny_account.characters_component_status`.
+- **`OPEN_QUESTIONS.md`**
+  - #15 (characters missing from a confirmed response are never removed) —
+    new, accepted as out of scope for M3.
+  - #16 (nothing runs a new user's first Guardian sync) — new. The direction
+    is agreed; the detailed design opens M4.
+- **`DEVELOPMENT_ROADMAP.md`** — all M3 items checked off, and M4 gained a
+  first-sync item at the top.
+
+The closing step also corrected how withheld characters are recognized: a
+`Characters` component that comes back without `data` is now treated as
+withheld rather than as zero characters. This is defensive. Bungie's schema
+allows that response, but it hasn't been seen from the real API.

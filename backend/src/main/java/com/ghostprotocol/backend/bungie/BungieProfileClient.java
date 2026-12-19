@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * The only component that speaks HTTP to bungie.net for Destiny profile
@@ -71,19 +70,19 @@ public class BungieProfileClient {
 
     /**
      * null means "Bungie withheld this data" (no Response, no characters
-     * component, or disabled == true); a non-null, possibly-empty list means
-     * "confirmed" — ticket 01 of the absent/privacy-gated-components work.
+     * component, disabled == true, or a component without data); a non-null,
+     * possibly-empty list means "confirmed" — ticket 01 of the
+     * absent/privacy-gated-components work.
      */
     private static List<CharacterSnapshot> charactersOf(ProfileEnvelope.ProfileResponseDto response) {
         if (response == null || response.characters() == null) {
             return null;
         }
         ProfileEnvelope.CharactersComponentDto component = response.characters();
-        if (Boolean.TRUE.equals(component.disabled())) {
+        if (Boolean.TRUE.equals(component.disabled()) || component.data() == null) {
             return null;
         }
-        Map<String, ProfileEnvelope.CharacterDto> data = component.data() == null ? Map.of() : component.data();
-        return data.values().stream()
+        return component.data().values().stream()
                 .map(dto -> new CharacterSnapshot(
                         dto.characterId(),
                         dto.classType(),
