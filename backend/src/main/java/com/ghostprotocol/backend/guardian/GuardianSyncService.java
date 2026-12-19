@@ -72,19 +72,23 @@ public class GuardianSyncService {
         // flagged returned card overrides a kept row's stale flag, which
         // GuardianSyncWriter clears.
         boolean anyCardFlagged = cards.stream().anyMatch(LinkedProfileCard::isCrossSavePrimary);
-        List<Object> savedAfterSync = new ArrayList<>(cards);
-        savedAfterSync.addAll(keptAccounts);
-        Object main = MainAccountRule.resolve(savedAfterSync, item -> item instanceof LinkedProfileCard card
-                ? card.isCrossSavePrimary()
-                : !anyCardFlagged && ((LinkedDestinyAccount) item).isCrossSavePrimary());
+        List<MainCandidate> savedAfterSync = new ArrayList<>();
+        cards.forEach(card -> savedAfterSync.add(new MainCandidate(card, card.isCrossSavePrimary())));
+        keptAccounts.forEach(account ->
+                savedAfterSync.add(new MainCandidate(null, !anyCardFlagged && account.isCrossSavePrimary())));
+        MainCandidate main = MainAccountRule.resolve(savedAfterSync, MainCandidate::flagged);
 
         // A kept row as main means its characters stay as saved: nothing to fetch.
-        LinkedProfileCard primary = main instanceof LinkedProfileCard card ? card : null;
+        LinkedProfileCard primary = main == null ? null : main.card();
         ProfileSnapshot profile = primary == null
                 ? null
                 : bungieProfileClient.fetchProfile(primary.destinyMembershipId(), primary.membershipType(), accessToken);
 
         guardianSyncWriter.applySync(user.getId(), cards, deletedAccountIds, primary, profile);
+    }
+
+    /** A saved-after-sync account as the main-account rule sees it; card is null for a kept row. */
+    private record MainCandidate(LinkedProfileCard card, boolean flagged) {
     }
 
     private static boolean isReturned(LinkedDestinyAccount account, List<LinkedProfileCard> cards) {
