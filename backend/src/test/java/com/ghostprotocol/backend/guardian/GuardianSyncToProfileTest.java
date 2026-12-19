@@ -19,10 +19,17 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -179,6 +186,180 @@ class GuardianSyncToProfileTest {
                 .andExpect(content().json(profileBefore, true));
     }
 
+    @Test
+    void twoUnflaggedAccountsBecomingOneLeavesTheRemainingOneAsMainWithItsCharacters() throws Exception {
+        stubLinkedProfiles(userA, unflaggedCard("xbox-a", XBOX), unflaggedCard("steam-a", STEAM));
+        sync(userA);
+
+        stubLinkedProfiles(userA, unflaggedCard("steam-a", STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        sync(userA);
+
+        profileOf(userA)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(1))
+                .andExpect(jsonPath("$.linkedAccounts[0].destinyMembershipId").value("steam-a"))
+                .andExpect(jsonPath("$.linkedAccounts[0].primary").value(true))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters.length()").value(1))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters[0].destinyCharacterId").value("hunter-a"));
+    }
+
+    @Test
+    void removedMainAccountTakesItsCharactersWithIt() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1), character("titan-a", 0)));
+        sync(userA);
+
+        stubLinkedProfiles(userA, unflaggedCard("psn-a", PSN));
+        stubProfile("psn-a", PSN, withCharacters(character("psn-warlock", 2)));
+        sync(userA);
+
+        profileOf(userA)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(1))
+                .andExpect(jsonPath("$.linkedAccounts[0].destinyMembershipId").value("psn-a"))
+                .andExpect(jsonPath("$.linkedAccounts[0].primary").value(true))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters.length()").value(1))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters[0].destinyCharacterId").value("psn-warlock"));
+        assertThat(characterRepository.findAll())
+                .extracting(Character::getDestinyCharacterId)
+                .containsExactly("psn-warlock");
+    }
+
+    @Test
+    void accountMissingFromADifferentPairIsRemovedEvenWithNoMain() throws Exception {
+        stubLinkedProfiles(userA, unflaggedCard("xbox-a", XBOX), unflaggedCard("steam-a", STEAM));
+        sync(userA);
+
+        stubLinkedProfiles(userA, unflaggedCard("steam-a", STEAM), unflaggedCard("psn-a", PSN));
+        sync(userA);
+
+        profileOf(userA)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(2))
+                .andExpect(jsonPath("$.linkedAccounts[*].destinyMembershipId",
+                        containsInAnyOrder("steam-a", "psn-a")))
+                .andExpect(jsonPath("$.linkedAccounts[*].primary", everyItem(is(false))));
+    }
+
+    @Test
+    void oneUsersSyncNeverRemovesAnotherUsersAccounts() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        stubLinkedProfiles(userB, mainCard("xbox-b", XBOX, "1, 3"), overriddenCard("steam-b", STEAM, XBOX));
+        stubProfile("xbox-b", XBOX, withCharacters(character("titan-b", 0)));
+        sync(userA);
+        sync(userB);
+        String userBProfileBefore = profileOf(userB).andReturn().getResponse().getContentAsString();
+
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3"));
+        sync(userA);
+
+        profileOf(userA).andExpect(jsonPath("$.linkedAccounts.length()").value(1));
+        profileOf(userB)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(2))
+                .andExpect(content().json(userBProfileBefore, true));
+    }
+
+    @Test
+    void syncHittingAnotherUsersAccountDeletesNothing() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        stubLinkedProfiles(userB, mainCard("xbox-b", XBOX, "1"));
+        stubProfile("xbox-b", XBOX, withCharacters(character("titan-b", 0)));
+        sync(userA);
+        sync(userB);
+        String profileBefore = profileOf(userA).andReturn().getResponse().getContentAsString();
+
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3"), unflaggedCard("xbox-b", XBOX));
+
+        assertThatThrownBy(() -> sync(userA)).isInstanceOf(GuardianAccountConflictException.class);
+
+        expectOnlySteamAAndPsnA(profileOf(userA))
+                .andExpect(content().json(profileBefore, true));
+    }
+
+    @Test
+    void zeroCardsKeepsEverythingSaved() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        sync(userA);
+        String profileBefore = profileOf(userA).andReturn().getResponse().getContentAsString();
+
+        stubLinkedProfiles(userA, List.of(erroredProfile("steam-a", STEAM)));
+        sync(userA);
+
+        expectOnlySteamAAndPsnA(profileOf(userA))
+                .andExpect(content().json(profileBefore, true));
+    }
+
+    @Test
+    void erroredMainAccountKeepsItsRowMainStatusAndCharacters() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        sync(userA);
+
+        stubLinkedProfiles(userA, List.of(erroredProfile("steam-a", STEAM)), overriddenCard("psn-a", PSN, STEAM));
+        sync(userA);
+
+        expectOnlySteamAAndPsnA(profileOf(userA))
+                .andExpect(jsonPath("$.linkedAccounts[0].primary").value(true))
+                .andExpect(jsonPath("$.linkedAccounts[0].charactersComponentStatus").value("present"));
+        wireMock.verify(1, getRequestedFor(urlPathEqualTo("/Platform/Destiny2/3/Profile/steam-a/")));
+    }
+
+    @Test
+    void erroredUnflaggedAccountIsKeptAndTheOtherCardDoesNotBecomeMain() throws Exception {
+        stubLinkedProfiles(userA, unflaggedCard("xbox-a", XBOX));
+        stubProfile("xbox-a", XBOX, withCharacters(character("xbox-titan", 0)));
+        sync(userA);
+        stubLinkedProfiles(userA, unflaggedCard("xbox-a", XBOX), unflaggedCard("steam-a", STEAM));
+        sync(userA);
+
+        stubLinkedProfiles(userA, List.of(erroredProfile("xbox-a", XBOX)), unflaggedCard("steam-a", STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("steam-hunter", 1)));
+        sync(userA);
+
+        profileOf(userA)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(2))
+                .andExpect(jsonPath("$.linkedAccounts[*].primary", everyItem(is(false))))
+                .andExpect(jsonPath(
+                        "$.linkedAccounts[?(@.destinyMembershipId=='xbox-a')].characters[*].destinyCharacterId")
+                        .value(contains("xbox-titan")));
+        wireMock.verify(0, getRequestedFor(urlPathEqualTo("/Platform/Destiny2/3/Profile/steam-a/")));
+    }
+
+    @Test
+    void newlyFlaggedMainWinsOverAnErroredOldMain() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("steam-hunter", 1)));
+        sync(userA);
+
+        stubLinkedProfiles(userA, List.of(erroredProfile("steam-a", STEAM)), mainCard("psn-a", PSN, "2, 3"));
+        stubProfile("psn-a", PSN, withCharacters(character("psn-warlock", 2)));
+        sync(userA);
+
+        profileOf(userA)
+                .andExpect(jsonPath("$.linkedAccounts.length()").value(2))
+                .andExpect(jsonPath("$.linkedAccounts[0].destinyMembershipId").value("psn-a"))
+                .andExpect(jsonPath("$.linkedAccounts[0].primary").value(true))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters.length()").value(1))
+                .andExpect(jsonPath("$.linkedAccounts[0].characters[0].destinyCharacterId").value("psn-warlock"))
+                .andExpect(jsonPath("$.linkedAccounts[1].destinyMembershipId").value("steam-a"))
+                .andExpect(jsonPath("$.linkedAccounts[1].primary").value(false));
+    }
+
+    @Test
+    void erroredEntryWithoutAnIdDeletesNoAccounts() throws Exception {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3, 2"), overriddenCard("psn-a", PSN, STEAM));
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1)));
+        sync(userA);
+
+        stubLinkedProfiles(userA, List.of(erroredProfileWithInfoCard("{ \"membershipType\": 2 }")),
+                mainCard("steam-a", STEAM, "3"));
+        sync(userA);
+
+        expectOnlySteamAAndPsnA(profileOf(userA))
+                .andExpect(jsonPath("$.linkedAccounts[0].primary").value(true));
+    }
+
     private static ResultActions expectOnlySteamAAndPsnA(ResultActions profile) throws Exception {
         return profile
                 .andExpect(jsonPath("$.linkedAccounts.length()").value(2))
@@ -207,6 +388,10 @@ class GuardianSyncToProfileTest {
     }
 
     private static void stubLinkedProfiles(User user, String... cards) {
+        stubLinkedProfiles(user, List.of(), cards);
+    }
+
+    private static void stubLinkedProfiles(User user, List<String> erroredProfiles, String... cards) {
         stubBungie("/Platform/Destiny2/254/Profile/" + user.getBungieMembershipId()
                 + "/LinkedProfiles/?getAllMemberships=true", """
                 {
@@ -220,9 +405,10 @@ class GuardianSyncToProfileTest {
                     "membershipId": "%s",
                     "displayName": "TestGuardian"
                   },
-                  "profilesWithErrors": []
+                  "profilesWithErrors": [ %s ]
                 }
-                """.formatted(String.join(",", cards), user.getBungieMembershipId()));
+                """.formatted(String.join(",", cards), user.getBungieMembershipId(),
+                String.join(",", erroredProfiles)));
     }
 
     private static void stubProfile(String destinyMembershipId, int membershipType, String charactersComponent) {
@@ -249,15 +435,20 @@ class GuardianSyncToProfileTest {
     }
 
     private static String mainCard(String membershipId, int membershipType, String applicableMembershipTypes) {
-        return card(membershipId, membershipType, true, membershipType, applicableMembershipTypes);
+        return card(membershipId, membershipType, true, false, membershipType, applicableMembershipTypes);
     }
 
     private static String overriddenCard(String membershipId, int membershipType, int overridingType) {
-        return card(membershipId, membershipType, false, overridingType, "");
+        return card(membershipId, membershipType, false, true, overridingType, "");
     }
 
-    private static String card(String membershipId, int membershipType, boolean main, int crossSaveOverride,
-            String applicableMembershipTypes) {
+    /** A platform with no cross-save: neither flagged main nor overridden. */
+    private static String unflaggedCard(String membershipId, int membershipType) {
+        return card(membershipId, membershipType, false, false, 0, String.valueOf(membershipType));
+    }
+
+    private static String card(String membershipId, int membershipType, boolean main, boolean overridden,
+            int crossSaveOverride, String applicableMembershipTypes) {
         return """
                 {
                   "dateLastPlayed": "2026-11-30T20:00:00Z",
@@ -272,7 +463,29 @@ class GuardianSyncToProfileTest {
                   "bungieGlobalDisplayName": "TestGuardian",
                   "bungieGlobalDisplayNameCode": 1
                 }
-                """.formatted(!main, main, crossSaveOverride, applicableMembershipTypes, membershipType, membershipId);
+                """.formatted(overridden, main, crossSaveOverride, applicableMembershipTypes, membershipType, membershipId);
+    }
+
+    /** A DestinyErrorProfile: an account Bungie believes is valid but couldn't load. */
+    private static String erroredProfile(String membershipId, int membershipType) {
+        return erroredProfileWithInfoCard("""
+                {
+                  "crossSaveOverride": 0,
+                  "isPublic": true,
+                  "membershipType": %d,
+                  "membershipId": "%s",
+                  "displayName": "TestGuardian"
+                }
+                """.formatted(membershipType, membershipId));
+    }
+
+    private static String erroredProfileWithInfoCard(String infoCard) {
+        return """
+                {
+                  "errorCode": 1601,
+                  "infoCard": %s
+                }
+                """.formatted(infoCard);
     }
 
     /** privacy 2 alongside data is what M0's proof of concept saw on a component Bungie did return. */

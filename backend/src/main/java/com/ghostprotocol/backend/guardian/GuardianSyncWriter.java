@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The single transactional write step of a guardian sync, kept as its own
@@ -34,7 +35,8 @@ class GuardianSyncWriter {
     }
 
     @Transactional
-    void applySync(Long userId, List<LinkedProfileCard> cards, LinkedProfileCard primary, ProfileSnapshot profile) {
+    void applySync(Long userId, List<LinkedProfileCard> cards, Set<Long> deletedAccountIds,
+            LinkedProfileCard primary, ProfileSnapshot profile) {
         // Validate every card before writing any of them, so a conflict on
         // card N never leaves cards 1..N-1 written (belt-and-suspenders with
         // the transaction rollback the thrown exception also triggers).
@@ -47,6 +49,19 @@ class GuardianSyncWriter {
                 throw new GuardianAccountConflictException(card.destinyMembershipId(), card.membershipType());
             }
             existingByCard.put(card, existing);
+        }
+
+        // Only this user's own accounts are ever deleted or cleared. An
+        // unreturned account that isn't deleted is kept, and loses a stale
+        // cross-save flag once a returned card carries it instead.
+        boolean anyCardFlagged = cards.stream().anyMatch(LinkedProfileCard::isCrossSavePrimary);
+        for (LinkedDestinyAccount account : accountRepository.findByUserId(userId)) {
+            if (deletedAccountIds.contains(account.getId())) {
+                deleteAccount(account);
+            } else if (anyCardFlagged && account.isCrossSavePrimary() && !existingByCard.containsValue(account)) {
+                account.setCrossSavePrimary(false);
+                accountRepository.save(account);
+            }
         }
 
         // Honors ticket 01's null-vs-empty contract: a null characters() means
@@ -78,6 +93,13 @@ class GuardianSyncWriter {
             }
             cleanUpNonPrimaryAccounts(userId, primaryAccount.getId());
         }
+    }
+
+    /** Characters go first: the H2 test schema has no cascade from linked_destiny_account to character. */
+    private void deleteAccount(LinkedDestinyAccount account) {
+        log.info("Deleting linkedDestinyAccountId={}, which Bungie no longer returns", account.getId());
+        characterRepository.deleteAllByLinkedDestinyAccountId(account.getId());
+        accountRepository.delete(account);
     }
 
     /** charactersComponentStatus is left untouched when null (every non-primary card). */

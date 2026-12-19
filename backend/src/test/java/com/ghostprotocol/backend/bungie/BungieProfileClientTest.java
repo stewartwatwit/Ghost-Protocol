@@ -59,7 +59,7 @@ class BungieProfileClientTest {
                         }
                         """)));
 
-        List<LinkedProfileCard> cards = client.getLinkedProfiles("111111", "the-access-token");
+        List<LinkedProfileCard> cards = client.getLinkedProfiles("111111", "the-access-token").cards();
 
         assertThat(cards).containsExactly(
                 new LinkedProfileCard("222222", 3, true, false, 3, List.of(3, 2)),
@@ -84,7 +84,7 @@ class BungieProfileClientTest {
                         { "Response": { "profiles": [] } }
                         """)));
 
-        List<LinkedProfileCard> cards = client.getLinkedProfiles("111111", "the-access-token");
+        List<LinkedProfileCard> cards = client.getLinkedProfiles("111111", "the-access-token").cards();
 
         assertThat(cards).isEmpty();
     }
