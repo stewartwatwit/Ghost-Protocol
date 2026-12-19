@@ -3,7 +3,9 @@ package com.ghostprotocol.backend.guardian;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ghostprotocol.backend.auth.BungieOAuthTokenRepository;
+import com.ghostprotocol.backend.auth.User;
 import com.ghostprotocol.backend.auth.UserRepository;
+import com.ghostprotocol.backend.auth.UserStatus;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.function.Predicate;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
@@ -168,6 +171,40 @@ class LoginGuardianSyncTest {
 
         assertThat(other.at("/sync/status").asText()).isEqualTo("failed");
         assertThat(other.get("linkedAccounts")).isEmpty();
+    }
+
+    @Test
+    void loggingInAgainWhileASyncIsPendingStartsNoSecondSync() throws Exception {
+        stubLinkedProfiles("10000001", okJson(linkedProfiles("steam-a")).withFixedDelay(SLOW_BUNGIE_MILLIS));
+        stubCharacters("steam-a", "hunter-a");
+
+        logIn("10000001");
+        Cookie secondSession = logIn("10000001");
+
+        assertThat(profileOf(secondSession).at("/sync/status").asText()).isEqualTo("pending");
+        JsonNode profile = awaitProfile(secondSession, LoginGuardianSyncTest::hasFinished);
+        assertThat(profile.at("/sync/status").asText()).isEqualTo("succeeded");
+        wireMock.verify(1, linkedProfilesRequests());
+    }
+
+    @Test
+    void loggingInWithAnOldPendingSyncStartsANewOne() throws Exception {
+        User user = new User();
+        user.setBungieMembershipId("10000001");
+        user.setStatus(UserStatus.active);
+        user = userRepository.save(user);
+        GuardianSync interrupted = new GuardianSync();
+        interrupted.setUserId(user.getId());
+        interrupted.setStatus(GuardianSyncStatus.pending);
+        interrupted.setStartedAt(Instant.now().minus(Duration.ofMinutes(6)));
+        syncRepository.save(interrupted);
+        stubLinkedProfiles("10000001", okJson(linkedProfiles("steam-a")));
+        stubCharacters("steam-a", "hunter-a");
+
+        JsonNode profile = awaitProfile(logIn("10000001"), LoginGuardianSyncTest::hasFinished);
+
+        assertThat(profile.at("/sync/status").asText()).isEqualTo("succeeded");
+        assertThat(profile.at("/linkedAccounts/0/destinyMembershipId").asText()).isEqualTo("steam-a");
     }
 
     @Test

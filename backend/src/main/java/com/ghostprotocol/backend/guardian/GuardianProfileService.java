@@ -59,7 +59,8 @@ public class GuardianProfileService {
                         charactersByAccountId.getOrDefault(account.getId(), List.of())))
                 .toList();
         SyncState sync = syncRepository.findByUserId(userId)
-                .map(row -> new SyncState(row.getStatus().name(), row.getStartedAt(), row.getFinishedAt()))
+                .map(row -> new SyncState(
+                        row.statusAt(Instant.now()).name(), row.getStartedAt(), row.getFinishedAt()))
                 .orElse(null);
         return new GuardianProfileResponse(linkedAccounts, sync);
     }

@@ -49,6 +49,9 @@ public class OAuthLoginService {
         user.setStatus(UserStatus.active);
         user.setLastLoginAt(Instant.now());
         user = userRepository.save(user);
+        // Flush now so the UPDATE takes the user row's lock: a second login for the same
+        // user then waits here for the first to commit, and so sees its pending sync row.
+        userRepository.flush();
 
         BungieOAuthToken tokenRow = tokenRepository.findByUserId(user.getId())
                 .orElseGet(BungieOAuthToken::new);

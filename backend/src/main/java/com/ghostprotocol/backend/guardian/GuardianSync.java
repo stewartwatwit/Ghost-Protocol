@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -21,6 +22,13 @@ import java.time.Instant;
 @Entity
 @Table(name = "guardian_sync")
 public class GuardianSync {
+
+    /**
+     * A pending sync this old is treated as lost (e.g. cut off by a server
+     * restart). The single definition of that rule, used both to report such a
+     * row as failed and to let a new login start a fresh sync over it.
+     */
+    private static final Duration STUCK_AFTER = Duration.ofMinutes(5);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,6 +57,16 @@ public class GuardianSync {
 
     public Long getId() {
         return id;
+    }
+
+    /** True while a sync is pending and not yet old enough to be considered lost. */
+    public boolean isRunningAt(Instant now) {
+        return status == GuardianSyncStatus.pending && startedAt.plus(STUCK_AFTER).isAfter(now);
+    }
+
+    /** The status to report: a pending sync that is no longer running reads as failed. */
+    public GuardianSyncStatus statusAt(Instant now) {
+        return status == GuardianSyncStatus.pending && !isRunningAt(now) ? GuardianSyncStatus.failed : status;
     }
 
     public Long getUserId() {

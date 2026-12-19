@@ -50,10 +50,14 @@ public class GuardianLoginSync {
     /** Runs synchronously inside the login transaction. */
     @EventListener
     public void onLogin(UserLoggedInEvent event) {
+        Instant now = Instant.now();
         GuardianSync row = syncRepository.findByUserId(event.userId()).orElseGet(GuardianSync::new);
+        if (row.isRunningAt(now)) {
+            return; // the running sync is enough
+        }
         row.setUserId(event.userId());
         row.setStatus(GuardianSyncStatus.pending);
-        row.setStartedAt(Instant.now());
+        row.setStartedAt(now);
         row.setFinishedAt(null);
         syncRepository.save(row);
         eventPublisher.publishEvent(new GuardianSyncRequested(event.userId()));
