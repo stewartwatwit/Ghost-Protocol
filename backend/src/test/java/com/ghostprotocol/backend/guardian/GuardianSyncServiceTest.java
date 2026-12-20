@@ -390,7 +390,7 @@ class GuardianSyncServiceTest {
     }
 
     private void stubLinkedProfiles(String body) {
-        wireMock.stubFor(get(urlMatching("/Platform/Destiny2/254/Profile/.*/LinkedProfiles/"))
+        wireMock.stubFor(get(urlMatching("/Platform/Destiny2/254/Profile/.*/LinkedProfiles/\\?getAllMemberships=true"))
                 .willReturn(okJson(body)));
     }
 

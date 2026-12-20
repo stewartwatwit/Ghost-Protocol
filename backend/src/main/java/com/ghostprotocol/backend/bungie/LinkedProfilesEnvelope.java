@@ -10,7 +10,7 @@ import java.util.List;
 record LinkedProfilesEnvelope(@JsonProperty("Response") LinkedProfilesResponseDto response) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record LinkedProfilesResponseDto(List<ProfileDto> profiles) {
+    record LinkedProfilesResponseDto(List<ProfileDto> profiles, List<ErrorProfileDto> profilesWithErrors) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -21,5 +21,13 @@ record LinkedProfilesEnvelope(@JsonProperty("Response") LinkedProfilesResponseDt
             boolean isOverridden,
             Integer crossSaveOverride,
             List<Integer> applicableMembershipTypes) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ErrorProfileDto(InfoCardDto infoCard) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record InfoCardDto(String membershipId, Integer membershipType) {
     }
 }
