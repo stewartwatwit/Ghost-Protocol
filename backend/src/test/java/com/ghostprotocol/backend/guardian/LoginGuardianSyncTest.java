@@ -291,7 +291,8 @@ class LoginGuardianSyncTest {
     /** Only matches the access token that login stored, so a sync using any other token fails. */
     private static void stubLinkedProfiles(String bungieMembershipId, ResponseDefinitionBuilder response) {
         wireMock.stubFor(WireMock.get(urlEqualTo(
-                        "/Platform/Destiny2/254/Profile/" + bungieMembershipId + "/LinkedProfiles/"))
+                        "/Platform/Destiny2/254/Profile/" + bungieMembershipId
+                                + "/LinkedProfiles/?getAllMemberships=true"))
                 .withHeader("Authorization", equalTo("Bearer the-access-token"))
                 .willReturn(response));
     }
