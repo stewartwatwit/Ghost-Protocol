@@ -37,16 +37,24 @@ public class BungieProfileClient {
                 .build();
     }
 
-    /** membershipType is fixed to BungieNext (254) so cross-save resolution comes from the Bungie.net identity. */
-    public List<LinkedProfileCard> getLinkedProfiles(String bungieMembershipId, String accessToken) {
+    /**
+     * membershipType is fixed to BungieNext (254) so cross-save resolution
+     * comes from the Bungie.net identity; getAllMemberships asks Bungie to
+     * include memberships obscured by cross-save overrides.
+     */
+    public LinkedProfiles getLinkedProfiles(String bungieMembershipId, String accessToken) {
         LinkedProfilesEnvelope envelope = restClient.get()
-                .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId + "/LinkedProfiles/")
+                .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId
+                        + "/LinkedProfiles/?getAllMemberships=true")
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .body(LinkedProfilesEnvelope.class);
 
-        List<LinkedProfilesEnvelope.ProfileDto> profiles = profilesOf(envelope);
-        return profiles.stream()
+        LinkedProfilesEnvelope.LinkedProfilesResponseDto response = envelope.response();
+        if (response == null || response.profiles() == null) {
+            return new LinkedProfiles(List.of(), List.of(), false);
+        }
+        List<LinkedProfileCard> cards = response.profiles().stream()
                 .map(dto -> new LinkedProfileCard(
                         dto.membershipId(),
                         dto.membershipType(),
@@ -55,6 +63,15 @@ public class BungieProfileClient {
                         dto.crossSaveOverride(),
                         dto.applicableMembershipTypes() == null ? List.of() : dto.applicableMembershipTypes()))
                 .toList();
+
+        List<LinkedProfilesEnvelope.ErrorProfileDto> errored =
+                response.profilesWithErrors() == null ? List.of() : response.profilesWithErrors();
+        List<LinkedProfiles.ErroredAccount> erroredAccounts = errored.stream()
+                .filter(BungieProfileClient::isIdentified)
+                .map(dto -> new LinkedProfiles.ErroredAccount(
+                        dto.infoCard().membershipId(), dto.infoCard().membershipType()))
+                .toList();
+        return new LinkedProfiles(cards, erroredAccounts, erroredAccounts.size() < errored.size());
     }
 
     public ProfileSnapshot fetchProfile(String destinyMembershipId, int membershipType, String accessToken) {
@@ -71,11 +88,12 @@ public class BungieProfileClient {
         return new ProfileSnapshot(characters, response == null ? null : response.responseMintedTimestamp());
     }
 
-    private static List<LinkedProfilesEnvelope.ProfileDto> profilesOf(LinkedProfilesEnvelope envelope) {
-        if (envelope.response() == null || envelope.response().profiles() == null) {
-            return List.of();
-        }
-        return envelope.response().profiles();
+    /** Membership type 0 is BungieMembershipType.None, never a real platform. */
+    private static boolean isIdentified(LinkedProfilesEnvelope.ErrorProfileDto dto) {
+        LinkedProfilesEnvelope.InfoCardDto infoCard = dto.infoCard();
+        return infoCard != null
+                && infoCard.membershipId() != null && !infoCard.membershipId().isBlank()
+                && infoCard.membershipType() != null && infoCard.membershipType() != 0;
     }
 
     /**
