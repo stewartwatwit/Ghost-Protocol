@@ -4,12 +4,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -98,38 +97,28 @@ public class BungieActivityClient {
     /** The reply's Response, or a BungieApiException if there isn't a usable one. */
     private static <T> T fetch(RestClient.RequestHeadersSpec<?> request,
             ParameterizedTypeReference<BungieEnvelope<T>> type) {
-        ResponseEntity<BungieEnvelope<T>> reply;
         try {
-            reply = request.retrieve().toEntity(type);
-        } catch (RestClientResponseException e) {
-            // Not chained as the cause: its message carries Bungie's raw body.
-            BungieEnvelope<?> body = errorBody(e);
-            throw new BungieApiException("Bungie request failed", e.getStatusCode().value(),
-                    body == null ? null : body.errorCode(),
-                    body == null ? null : body.throttleSeconds(), null);
-        } catch (RestClientException e) {
-            throw new BungieApiException("Bungie request got no readable reply", null, null, null, e);
-        }
-
-        int status = reply.getStatusCode().value();
-        BungieEnvelope<T> envelope = reply.getBody();
-        if (envelope == null) {
-            throw new BungieApiException("Bungie reply was empty", status, null, null, null);
-        }
-        boolean failed = envelope.errorCode() == null || envelope.errorCode() != SUCCESS;
-        if (failed || envelope.response() == null) {
-            throw new BungieApiException("Bungie reply was unsuccessful", status,
-                    envelope.errorCode(), envelope.throttleSeconds(), null);
-        }
-        return envelope.response();
-    }
-
-    private static BungieEnvelope<?> errorBody(RestClientResponseException e) {
-        try {
-            return e.getResponseBodyAs(new ParameterizedTypeReference<BungieEnvelope<Object>>() {
+            return request.exchange((sent, reply) -> {
+                HttpStatusCode status = reply.getStatusCode();
+                BungieEnvelope<T> envelope;
+                try {
+                    envelope = reply.bodyTo(type);
+                } catch (RestClientException unreadable) {
+                    // An error page's body is not chained as the cause: it is Bungie's raw reply.
+                    throw new BungieApiException("Bungie reply was unreadable", status.value(), null, null,
+                            status.isError() ? null : unreadable);
+                }
+                boolean usable = !status.isError() && envelope != null && envelope.response() != null
+                        && envelope.errorCode() != null && envelope.errorCode() == SUCCESS;
+                if (!usable) {
+                    throw new BungieApiException("Bungie request failed", status.value(),
+                            envelope == null ? null : envelope.errorCode(),
+                            envelope == null ? null : envelope.throttleSeconds(), null);
+                }
+                return envelope.response();
             });
-        } catch (RestClientException notJson) {
-            return null;
+        } catch (RestClientException e) {
+            throw new BungieApiException("Bungie request got no reply", null, null, null, e);
         }
     }
 

@@ -191,6 +191,15 @@ class BungieActivityClientTest {
         assertThat(player.weapons().get(0).values()).containsOnlyKeys(
                 "uniqueWeaponKills", "uniqueWeaponPrecisionKills", "uniqueWeaponKillsPrecisionKills");
         assertThat(player.weapons().get(0).values().get("uniqueWeaponKills")).isEqualByComparingTo("9");
+        assertThat(report.players())
+                .extracting(p -> p.values().get("kills").intValueExact(),
+                        p -> p.extendedValues().get("weaponKillsSuper").intValueExact())
+                .containsExactly(tuple(19, 2), tuple(14, 1), tuple(9, 0));
+        assertThat(report.players())
+                .flatExtracting(ReportPlayer::weapons)
+                .extracting(ReportWeapon::referenceId, w -> w.values().get("uniqueWeaponKills").intValueExact())
+                .containsExactly(tuple(1552443158L, 9), tuple(3836861464L, 2), tuple(2873508409L, 12),
+                        tuple(3203303472L, 4), tuple(3926987546L, 2));
     }
 
     @Test
@@ -300,6 +309,13 @@ class BungieActivityClientTest {
                 .withStatus(503).withHeader("Content-Type", "text/html").withBody("<html>down</html>")));
 
         assertBungieFailure(() -> client.fetchPostGameReport("1000000001"), 503, null, null);
+    }
+
+    @Test
+    void anUnreadableSuccessfulReplyStillThrowsWithTheStatus() {
+        stubReport("{ \"ErrorCode\": 1, \"Response\": ");
+
+        assertBungieFailure(() -> client.fetchPostGameReport("1000000001"), 200, null, null);
     }
 
     private static void stubReport(String body) {
