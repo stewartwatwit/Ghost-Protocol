@@ -1,0 +1,239 @@
+{
+  "Response": {
+    "period": "2026-01-01T12:00:00Z",
+    "startingPhaseIndex": 0,
+    "activityWasStartedFromBeginning": false,
+    "activityDetails": {
+      "referenceId": 1658347443,
+      "directorActivityHash": 1658347443,
+      "instanceId": "1000000001",
+      "mode": 2,
+      "modes": [
+        7,
+        2
+      ],
+      "isPrivate": false,
+      "membershipType": 1
+    },
+    "entries": [
+      {
+        "standing": 0,
+        "score": {
+          "basic": {
+            "value": 0.0,
+            "displayValue": "0"
+          }
+        },
+        "player": {
+          "destinyUserInfo": {
+            "iconPath": "/common/destiny2_content/icons/anonymised.jpg",
+            "crossSaveOverride": 0,
+            "applicableMembershipTypes": [
+              1
+            ],
+            "isPublic": true,
+            "membershipType": 1,
+            "membershipId": "4611686018000000001",
+            "displayName": "PlatformName1",
+            "bungieGlobalDisplayName": "GlobalName1",
+            "bungieGlobalDisplayNameCode": 1001
+          },
+          "characterClass": "Titan",
+          "classHash": 3655393761,
+          "raceHash": 898834093,
+          "genderHash": 3111576190,
+          "characterLevel": 1,
+          "lightLevel": 100,
+          "emblemHash": 1
+        },
+        "characterId": "2305843009000000001",
+        "values": {
+          "assists": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "1"
+            }
+          },
+          "completed": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Yes"
+            }
+          },
+          "deaths": {
+            "basic": {
+              "value": 2.0,
+              "displayValue": "2"
+            }
+          },
+          "kills": {
+            "basic": {
+              "value": 109.0,
+              "displayValue": "109"
+            }
+          },
+          "opponentsDefeated": {
+            "basic": {
+              "value": 110.0,
+              "displayValue": "110"
+            }
+          },
+          "efficiency": {
+            "basic": {
+              "value": 55.0,
+              "displayValue": "55.00"
+            }
+          },
+          "killsDeathsRatio": {
+            "basic": {
+              "value": 54.5,
+              "displayValue": "54.50"
+            }
+          },
+          "killsDeathsAssists": {
+            "basic": {
+              "value": 54.75,
+              "displayValue": "54.75"
+            }
+          },
+          "score": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          },
+          "activityDurationSeconds": {
+            "basic": {
+              "value": 1385.0,
+              "displayValue": "23m 5s"
+            }
+          },
+          "completionReason": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Objective Completed"
+            }
+          },
+          "fireteamId": {
+            "basic": {
+              "value": -1.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0m 0s"
+            }
+          },
+          "timePlayedSeconds": {
+            "basic": {
+              "value": 1385.0,
+              "displayValue": "23m 5s"
+            }
+          },
+          "playerCount": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "1"
+            }
+          },
+          "teamScore": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          }
+        },
+        "extended": {
+          "weapons": [
+            {
+              "referenceId": 53159280,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 4.0,
+                    "displayValue": "4"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 2.0,
+                    "displayValue": "2"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.5,
+                    "displayValue": "50%"
+                  }
+                }
+              }
+            },
+            {
+              "referenceId": 4024037919,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 48.0,
+                    "displayValue": "48"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 18.0,
+                    "displayValue": "18"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.375,
+                    "displayValue": "38%"
+                  }
+                }
+              }
+            }
+          ],
+          "values": {
+            "precisionKills": {
+              "basic": {
+                "value": 28.0,
+                "displayValue": "28"
+              }
+            },
+            "weaponKillsGrenade": {
+              "basic": {
+                "value": 8.0,
+                "displayValue": "8"
+              }
+            },
+            "weaponKillsMelee": {
+              "basic": {
+                "value": 12.0,
+                "displayValue": "12"
+              }
+            },
+            "weaponKillsSuper": {
+              "basic": {
+                "value": 21.0,
+                "displayValue": "21"
+              }
+            },
+            "weaponKillsAbility": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "teams": []
+  },
+  "ErrorCode": 1,
+  "ThrottleSeconds": 0,
+  "ErrorStatus": "Success",
+  "Message": "Ok",
+  "MessageData": {}
+}
