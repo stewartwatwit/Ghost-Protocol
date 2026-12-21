@@ -1,9 +1,11 @@
 package com.ghostprotocol.backend.bungie;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -15,6 +17,9 @@ import java.util.List;
 @Component
 public class BungieProfileClient {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
+
     private final RestClient restClient;
     private final String baseUrl;
 
@@ -22,7 +27,12 @@ public class BungieProfileClient {
             @Value("${bungie.base-url:https://www.bungie.net}") String baseUrl,
             @Value("${BUNGIE_API_KEY}") String apiKey) {
         this.baseUrl = baseUrl;
+        // A hung Bungie request must not hold a background sync thread forever.
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
+        requestFactory.setReadTimeout(READ_TIMEOUT);
         this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
                 .defaultHeader("X-API-Key", apiKey)
                 .build();
     }

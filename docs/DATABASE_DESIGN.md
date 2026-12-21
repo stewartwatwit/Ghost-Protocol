@@ -15,6 +15,7 @@ Target: PostgreSQL (Neon, managed). Migrations via Flyway.
 ```
 app_user 1───1 bungie_oauth_token
 app_user 1───N linked_destiny_account
+app_user 1───1 guardian_sync
 linked_destiny_account 1───N character
 character 1───N activity_participant N───1 activity
 activity_participant 1───N activity_weapon_usage N───1 weapon_definition
@@ -83,6 +84,17 @@ Index: `(user_id, is_cross_save_primary)` for the "get this user's primary accou
 
 Constraint: `UNIQUE (linked_destiny_account_id, destiny_character_id)`.
 Index: `destiny_character_id` (constant ingestion join key).
+
+### `guardian_sync`
+State of each user's latest Guardian sync (the login-triggered sync described in `SYSTEM_ARCHITECTURE.md`). Owned by the `guardian` module; its own table rather than columns on `app_user`, so Guardian data stays out of the `auth` entity and a login's `app_user` save can't overwrite a fresh status. `sync_job` can't hold it because that requires a character.
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `BIGSERIAL PK` | |
+| `user_id` | `BIGINT UNIQUE NOT NULL FK -> app_user.id ON DELETE CASCADE` | one row per user |
+| `status` | `VARCHAR NOT NULL` | `pending`, `succeeded`, `failed` (CHECK constraint). A `pending` row 5 or more minutes old is *reported* as `failed` when read; the stored value is not rewritten |
+| `started_at` | `TIMESTAMPTZ NOT NULL` | when the latest sync was requested |
+| `finished_at` | `TIMESTAMPTZ` | null while pending, and for a sync that never recorded a finish |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `activity`
 One row per **Bungie activity instance**, shared across all participants.

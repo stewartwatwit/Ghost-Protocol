@@ -25,6 +25,13 @@ spring:
       # Flyway is off here, so let Spring Session create its own tables in H2
       # (same bounded divergence as ddl-auto above; Testcontainers is M8).
       initialize-schema: always
+  task:
+    execution:
+      pool:
+        # Mirrors main application.yml (this file replaces it on the test classpath).
+        core-size: 2
+        max-size: 2
+        queue-capacity: 100
 
 BUNGIE_CLIENT_ID: test-client-id
 BUNGIE_CLIENT_SECRET: test-client-secret

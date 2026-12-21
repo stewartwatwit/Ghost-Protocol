@@ -35,6 +35,15 @@ spring:
       connection-timeout: 10000
       validation-timeout: 5000
 
+  task:
+    execution:
+      pool:
+        # Guardian syncs run here; the small pool keeps a burst of logins from
+        # becoming a burst of Bungie calls on a small server.
+        core-size: 2
+        max-size: 2
+        queue-capacity: 100
+
 management:
   endpoints:
     web:

@@ -13,6 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -46,11 +47,15 @@ class GuardianProfileControllerTest {
     @Autowired
     private CharacterRepository characterRepository;
 
+    @Autowired
+    private GuardianSyncRepository syncRepository;
+
     private User userA;
     private User userB;
 
     @BeforeEach
     void setUp() {
+        syncRepository.deleteAll();
         characterRepository.deleteAll();
         accountRepository.deleteAll();
         userRepository.deleteAll();
@@ -63,6 +68,13 @@ class GuardianProfileControllerTest {
         mockMvc.perform(get(PATH))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().json("{\"error\":\"unauthorized\"}"));
+    }
+
+    @Test
+    void userWithNoSyncRowGetsNullSync() throws Exception {
+        mockMvc.perform(get(PATH).with(loggedInAs(userA)))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"sync\":null}"));
     }
 
     @Test
@@ -238,6 +250,41 @@ class GuardianProfileControllerTest {
                 .andExpect(jsonPath("$.linkedAccounts.length()").value(1))
                 .andExpect(jsonPath("$.linkedAccounts[0].characters.length()").value(1))
                 .andExpect(jsonPath("$.linkedAccounts[0].characters[0].destinyCharacterId").value("my-char"));
+    }
+
+    @Test
+    void pendingSyncStartedUnderFiveMinutesAgoReadsAsPending() throws Exception {
+        saveSync(userA, GuardianSyncStatus.pending, Instant.now().minus(Duration.ofMinutes(4)), null);
+
+        mockMvc.perform(get(PATH).with(loggedInAs(userA)))
+                .andExpect(jsonPath("$.sync.status").value("pending"));
+    }
+
+    @Test
+    void pendingSyncFiveOrMoreMinutesOldReadsAsFailedWithNoFinishTime() throws Exception {
+        saveSync(userA, GuardianSyncStatus.pending, Instant.now().minus(Duration.ofMinutes(5)), null);
+
+        mockMvc.perform(get(PATH).with(loggedInAs(userA)))
+                .andExpect(jsonPath("$.sync.status").value("failed"))
+                .andExpect(jsonPath("$.sync.startedAt").isNotEmpty())
+                .andExpect(jsonPath("$.sync.finishedAt").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void onlyTheLoggedInUsersSyncStateIsReturned() throws Exception {
+        saveSync(userB, GuardianSyncStatus.succeeded, Instant.now().minusSeconds(60), Instant.now());
+
+        mockMvc.perform(get(PATH).with(loggedInAs(userA)))
+                .andExpect(content().json("{\"sync\":null}"));
+    }
+
+    private void saveSync(User user, GuardianSyncStatus status, Instant startedAt, Instant finishedAt) {
+        GuardianSync sync = new GuardianSync();
+        sync.setUserId(user.getId());
+        sync.setStatus(status);
+        sync.setStartedAt(startedAt);
+        sync.setFinishedAt(finishedAt);
+        syncRepository.save(sync);
     }
 
     private User saveUser(String bungieMembershipId) {

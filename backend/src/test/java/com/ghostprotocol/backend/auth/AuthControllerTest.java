@@ -2,6 +2,7 @@ package com.ghostprotocol.backend.auth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ghostprotocol.backend.guardian.GuardianLoginSync;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,10 @@ class AuthControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    /** Keeps the post-login Guardian sync out of these tests: the repositories here are mocks. */
+    @MockBean
+    private GuardianLoginSync guardianLoginSync;
 
     @MockBean
     private UserRepository userRepository;

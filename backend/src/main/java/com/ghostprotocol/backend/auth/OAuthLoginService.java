@@ -3,6 +3,7 @@ package com.ghostprotocol.backend.auth;
 import com.ghostprotocol.backend.bungie.BungieOAuthClient;
 import com.ghostprotocol.backend.bungie.MembershipResult;
 import com.ghostprotocol.backend.bungie.TokenResult;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,16 +22,19 @@ public class OAuthLoginService {
     private final UserRepository userRepository;
     private final BungieOAuthTokenRepository tokenRepository;
     private final TokenEncryptionService tokenEncryptionService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OAuthLoginService(
             BungieOAuthClient bungieOAuthClient,
             UserRepository userRepository,
             BungieOAuthTokenRepository tokenRepository,
-            TokenEncryptionService tokenEncryptionService) {
+            TokenEncryptionService tokenEncryptionService,
+            ApplicationEventPublisher eventPublisher) {
         this.bungieOAuthClient = bungieOAuthClient;
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.tokenEncryptionService = tokenEncryptionService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -45,6 +49,9 @@ public class OAuthLoginService {
         user.setStatus(UserStatus.active);
         user.setLastLoginAt(Instant.now());
         user = userRepository.save(user);
+        // Flush now so the UPDATE takes the user row's lock: a second login for the same
+        // user then waits here for the first to commit, and so sees its pending sync row.
+        userRepository.flush();
 
         BungieOAuthToken tokenRow = tokenRepository.findByUserId(user.getId())
                 .orElseGet(BungieOAuthToken::new);
@@ -59,6 +66,7 @@ public class OAuthLoginService {
         tokenRow.setNeedsReauth(false);
         tokenRepository.save(tokenRow);
 
+        eventPublisher.publishEvent(new UserLoggedInEvent(user.getId()));
         return user;
     }
 }
