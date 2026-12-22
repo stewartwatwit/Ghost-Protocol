@@ -95,7 +95,7 @@ public class BungieActivityClient {
     }
 
     /** The reply's Response, or a BungieApiException if there isn't a usable one. */
-    private static <T> T fetch(RestClient.RequestHeadersSpec<?> request,
+    static <T> T fetch(RestClient.RequestHeadersSpec<?> request,
             ParameterizedTypeReference<BungieEnvelope<T>> type) {
         try {
             return request.exchange((sent, reply) -> {

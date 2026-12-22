@@ -82,6 +82,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [ ] Wire the `ingestion` scheduler to its production trigger (the GitHub Actions free-tier workaround from `DEPLOYMENT_PLAN.md`, since Render's free tier has no native cron/background worker).
 - [ ] Add monitoring/visibility into `sync_checkpoint`/`sync_job` state (even a simple admin-only status endpoint for Phase A).
 - [ ] Harden error handling across the ingestion pipeline based on real-world behavior observed since M4.
+- [ ] Add recurring Destiny manifest syncs alongside the startup check, and revisit a lock once runs can overlap (M4 step 3 syncs only at startup, with no lock).
 - [ ] Load-test the ingestion pipeline against a larger synthetic history (simulating a long-tenured account) to validate the checkpoint/backoff design under volume, not just unit-test fixtures.
 
 ## M8 — Testing and Security

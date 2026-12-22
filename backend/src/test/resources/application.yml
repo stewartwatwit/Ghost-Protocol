@@ -49,3 +49,6 @@ app:
     # Tests call TokenRefreshJob's entry method directly for determinism;
     # the real timer must stay off so it can't fire concurrently.
     enabled: false
+  manifest-sync:
+    # The startup check must not call Bungie or write rows during other tests.
+    enabled: false
