@@ -1,0 +1,319 @@
+{
+  "Response": {
+    "activities": [
+      {
+        "period": "2026-01-03T12:00:00Z",
+        "activityDetails": {
+          "referenceId": 2032534090,
+          "directorActivityHash": 2032534090,
+          "instanceId": "1000000003",
+          "mode": 82,
+          "modes": [
+            7,
+            82
+          ],
+          "isPrivate": false,
+          "membershipType": 0
+        },
+        "values": {
+          "assists": {
+            "statId": "assists",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          },
+          "score": {
+            "statId": "score",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          },
+          "kills": {
+            "statId": "kills",
+            "basic": {
+              "value": 49.0,
+              "displayValue": "49"
+            }
+          },
+          "averageScorePerKill": {
+            "statId": "averageScorePerKill",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0.00"
+            }
+          },
+          "deaths": {
+            "statId": "deaths",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          },
+          "averageScorePerLife": {
+            "statId": "averageScorePerLife",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0.00"
+            }
+          },
+          "completed": {
+            "statId": "completed",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "No"
+            }
+          },
+          "opponentsDefeated": {
+            "statId": "opponentsDefeated",
+            "basic": {
+              "value": 49.0,
+              "displayValue": "49"
+            }
+          },
+          "efficiency": {
+            "statId": "efficiency",
+            "basic": {
+              "value": 49.0,
+              "displayValue": "49.00"
+            }
+          },
+          "killsDeathsRatio": {
+            "statId": "killsDeathsRatio",
+            "basic": {
+              "value": 49.0,
+              "displayValue": "49.00"
+            }
+          },
+          "killsDeathsAssists": {
+            "statId": "killsDeathsAssists",
+            "basic": {
+              "value": 49.0,
+              "displayValue": "49.00"
+            }
+          },
+          "activityDurationSeconds": {
+            "statId": "activityDurationSeconds",
+            "basic": {
+              "value": 216.0,
+              "displayValue": "3m 36s"
+            }
+          },
+          "team": {
+            "statId": "team",
+            "basic": {
+              "value": 0.0,
+              "displayValue": ""
+            }
+          },
+          "completionReason": {
+            "statId": "completionReason",
+            "basic": {
+              "value": 255.0,
+              "displayValue": "Unknown"
+            }
+          },
+          "fireteamId": {
+            "statId": "fireteamId",
+            "basic": {
+              "value": -6.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "statId": "startSeconds",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0m 0s"
+            }
+          },
+          "timePlayedSeconds": {
+            "statId": "timePlayedSeconds",
+            "basic": {
+              "value": 183.0,
+              "displayValue": "3m 3s"
+            }
+          },
+          "playerCount": {
+            "statId": "playerCount",
+            "basic": {
+              "value": 1.0,
+              "displayValue": "1"
+            }
+          },
+          "teamScore": {
+            "statId": "teamScore",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0"
+            }
+          }
+        }
+      },
+      {
+        "period": "2026-01-04T12:00:00Z",
+        "activityDetails": {
+          "referenceId": 4242091248,
+          "directorActivityHash": 2870733370,
+          "instanceId": "1000000002",
+          "mode": 43,
+          "modes": [
+            5,
+            19,
+            43
+          ],
+          "isPrivate": false,
+          "membershipType": 0
+        },
+        "values": {
+          "assists": {
+            "statId": "assists",
+            "basic": {
+              "value": 7.0,
+              "displayValue": "7"
+            }
+          },
+          "score": {
+            "statId": "score",
+            "basic": {
+              "value": 26.0,
+              "displayValue": "26"
+            }
+          },
+          "kills": {
+            "statId": "kills",
+            "basic": {
+              "value": 8.0,
+              "displayValue": "8"
+            }
+          },
+          "averageScorePerKill": {
+            "statId": "averageScorePerKill",
+            "basic": {
+              "value": 3.25,
+              "displayValue": "3.25"
+            }
+          },
+          "deaths": {
+            "statId": "deaths",
+            "basic": {
+              "value": 16.0,
+              "displayValue": "16"
+            }
+          },
+          "averageScorePerLife": {
+            "statId": "averageScorePerLife",
+            "basic": {
+              "value": 1.5294117647058822,
+              "displayValue": "1.53"
+            }
+          },
+          "completed": {
+            "statId": "completed",
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Yes"
+            }
+          },
+          "opponentsDefeated": {
+            "statId": "opponentsDefeated",
+            "basic": {
+              "value": 15.0,
+              "displayValue": "15"
+            }
+          },
+          "efficiency": {
+            "statId": "efficiency",
+            "basic": {
+              "value": 0.9375,
+              "displayValue": "0.94"
+            }
+          },
+          "killsDeathsRatio": {
+            "statId": "killsDeathsRatio",
+            "basic": {
+              "value": 0.5,
+              "displayValue": "0.50"
+            }
+          },
+          "killsDeathsAssists": {
+            "statId": "killsDeathsAssists",
+            "basic": {
+              "value": 0.71875,
+              "displayValue": "0.72"
+            }
+          },
+          "activityDurationSeconds": {
+            "statId": "activityDurationSeconds",
+            "basic": {
+              "value": 514.0,
+              "displayValue": "8m 34s"
+            }
+          },
+          "standing": {
+            "statId": "standing",
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Defeat"
+            }
+          },
+          "team": {
+            "statId": "team",
+            "basic": {
+              "value": 20.0,
+              "displayValue": "20"
+            }
+          },
+          "completionReason": {
+            "statId": "completionReason",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Objective Completed"
+            }
+          },
+          "fireteamId": {
+            "statId": "fireteamId",
+            "basic": {
+              "value": -7.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "statId": "startSeconds",
+            "basic": {
+              "value": 0.0,
+              "displayValue": "0m 0s"
+            }
+          },
+          "timePlayedSeconds": {
+            "statId": "timePlayedSeconds",
+            "basic": {
+              "value": 514.0,
+              "displayValue": "8m 34s"
+            }
+          },
+          "playerCount": {
+            "statId": "playerCount",
+            "basic": {
+              "value": 13.0,
+              "displayValue": "13"
+            }
+          },
+          "teamScore": {
+            "statId": "teamScore",
+            "basic": {
+              "value": 87.0,
+              "displayValue": "87"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ErrorCode": 1,
+  "ThrottleSeconds": 0,
+  "ErrorStatus": "Success",
+  "Message": "Ok",
+  "MessageData": {}
+}

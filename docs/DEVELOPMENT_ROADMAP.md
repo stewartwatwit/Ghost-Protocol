@@ -55,7 +55,8 @@ This roadmap follows the milestone shape from the original project brief, adjust
 ## M4 — Activity Ingestion
 
 - [x] **Design first, then implement: what runs a new user's first Guardian sync.** `sync_job` requires a character, so the per-character job design can't start a new user off. Agreed direction: start the Guardian sync in the background right after login, so a Bungie failure can't block signing in, with the recurring `ingestion` job refreshing existing users. See `OPEN_QUESTIONS.md` #16; [issue #27](https://github.com/stewartwatwit/Ghost-Protocol/issues/27) is best fixed before or alongside this, because stale rows only build up once syncs run repeatedly. **Done on branch `guardian/login-sync`:** every successful login now starts a background Guardian sync (state saved in the new `guardian_sync` table and returned on `GET /api/guardian/profile`); the recurring `ingestion` job still handles refreshing existing users. [PR #31](https://github.com/stewartwatwit/Ghost-Protocol/pull/31).
-- [ ] Implement `activity` module's `GetActivityHistory` + `GetPostGameCarnageReport` integration.
+- [x] Implement `activity` module's `GetActivityHistory` + `GetPostGameCarnageReport` integration. **Done on branch `activity/history-pgcr-client`:** `bungie`'s activity client fetches one history page and one PGCR, proven with a live check; nothing is saved or calls it yet. [PR #34](https://github.com/stewartwatwit/Ghost-Protocol/pull/34).
+- [ ] Download the Destiny manifest (download/diff/upsert of `weapon_definition`) before the upsert step below, which needs those rows. See `OPEN_QUESTIONS.md` #17.
 - [ ] Implement the idempotent upsert logic (`bungie_instance_id` unique constraint, `ON CONFLICT` handling).
 - [ ] Implement `weapon_data_status` tracking (`present`/`absent`/`unknown`).
 - [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep.
@@ -63,7 +64,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 
 ## M5 — Historical Data and Analytics
 
-- [ ] Implement the `weapon` module: manifest download/diff/upsert, hash-to-definition lookups.
+- [ ] Implement the `weapon` module: hash-to-definition lookups (the manifest download moved to M4).
 - [ ] Implement `analytics` module's on-demand query services: weapon usage over time, by activity type, by character; performance trends; completion history.
 - [ ] Ensure every analytics query explicitly distinguishes "no data" from "zero" per `PRODUCT_REQUIREMENTS.md` §5–6.
 - [ ] Tests: analytics calculations against known fixture datasets (known inputs → known expected aggregates); missing-data vs. zero-value rendering logic.

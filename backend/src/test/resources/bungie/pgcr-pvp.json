@@ -1,0 +1,1115 @@
+{
+  "Response": {
+    "period": "2026-01-02T12:00:00Z",
+    "startingPhaseIndex": 0,
+    "activityWasStartedFromBeginning": false,
+    "activityDifficultyTier": -1,
+    "activityDetails": {
+      "referenceId": 4242091248,
+      "directorActivityHash": 2870733370,
+      "instanceId": "1000000002",
+      "mode": 43,
+      "modes": [
+        5,
+        19,
+        43
+      ],
+      "isPrivate": false,
+      "membershipType": 0
+    },
+    "entries": [
+      {
+        "standing": 0,
+        "score": {
+          "basic": {
+            "value": 54.0,
+            "displayValue": "54"
+          }
+        },
+        "player": {
+          "destinyUserInfo": {
+            "iconPath": "/common/destiny2_content/icons/anonymised.jpg",
+            "crossSaveOverride": 0,
+            "applicableMembershipTypes": [
+              1
+            ],
+            "isPublic": true,
+            "membershipType": 1,
+            "membershipId": "4611686018000000002",
+            "displayName": "PlatformName2",
+            "bungieGlobalDisplayName": "GlobalName2",
+            "bungieGlobalDisplayNameCode": 1002
+          },
+          "characterClass": "Warlock",
+          "classHash": 2271682572,
+          "raceHash": 3887404748,
+          "genderHash": 3111576190,
+          "characterLevel": 50,
+          "lightLevel": 546,
+          "emblemHash": 1
+        },
+        "characterId": "2305843009000000002",
+        "values": {
+          "assists": {
+            "basic": {
+              "value": 9.0,
+              "displayValue": "9"
+            }
+          },
+          "score": {
+            "basic": {
+              "value": 54.0,
+              "displayValue": "54"
+            }
+          },
+          "kills": {
+            "basic": {
+              "value": 19.0,
+              "displayValue": "19"
+            }
+          },
+          "averageScorePerKill": {
+            "basic": {
+              "value": 2.8421052631578947,
+              "displayValue": "2.84"
+            }
+          },
+          "deaths": {
+            "basic": {
+              "value": 8.0,
+              "displayValue": "8"
+            }
+          },
+          "averageScorePerLife": {
+            "basic": {
+              "value": 6.0,
+              "displayValue": "6.00"
+            }
+          },
+          "completed": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Yes"
+            }
+          },
+          "opponentsDefeated": {
+            "basic": {
+              "value": 28.0,
+              "displayValue": "28"
+            }
+          },
+          "efficiency": {
+            "basic": {
+              "value": 3.5,
+              "displayValue": "3.50"
+            }
+          },
+          "killsDeathsRatio": {
+            "basic": {
+              "value": 2.375,
+              "displayValue": "2.38"
+            }
+          },
+          "killsDeathsAssists": {
+            "basic": {
+              "value": 2.9375,
+              "displayValue": "2.94"
+            }
+          },
+          "activityDurationSeconds": {
+            "basic": {
+              "value": 514.0,
+              "displayValue": "8m 34s"
+            }
+          },
+          "standing": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Victory"
+            }
+          },
+          "team": {
+            "basic": {
+              "value": 19.0,
+              "displayValue": "19"
+            }
+          },
+          "completionReason": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Objective Completed"
+            }
+          },
+          "fireteamId": {
+            "basic": {
+              "value": -2.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "basic": {
+              "value": 2.0,
+              "displayValue": "0m 2s"
+            }
+          },
+          "timePlayedSeconds": {
+            "basic": {
+              "value": 512.0,
+              "displayValue": "8m 32s"
+            }
+          },
+          "playerCount": {
+            "basic": {
+              "value": 13.0,
+              "displayValue": "13"
+            }
+          },
+          "teamScore": {
+            "basic": {
+              "value": 150.0,
+              "displayValue": "150"
+            }
+          }
+        },
+        "extended": {
+          "weapons": [
+            {
+              "referenceId": 1552443158,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 9.0,
+                    "displayValue": "9"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 3.0,
+                    "displayValue": "3"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.33333333333333331,
+                    "displayValue": "33%"
+                  }
+                }
+              }
+            },
+            {
+              "referenceId": 3836861464,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 2.0,
+                    "displayValue": "2"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 1.0,
+                    "displayValue": "1"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.5,
+                    "displayValue": "50%"
+                  }
+                }
+              }
+            }
+          ],
+          "values": {
+            "medalUnknown": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "allMedalsEarned": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "precisionKills": {
+              "basic": {
+                "value": 9.0,
+                "displayValue": "9"
+              }
+            },
+            "weaponKillsGrenade": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "weaponKillsMelee": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "weaponKillsSuper": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "weaponKillsAbility": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "Medals_pvp_medal_ib_control_2a": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_control_1b": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_control_1c": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "Medals_pvp_medal_ib_multi_2x": {
+              "basic": {
+                "value": 4.0,
+                "displayValue": "4"
+              }
+            },
+            "Medals_pvp_medal_ib_payback": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_avenger": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "Medals_pvp_medal_ib_defender": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_sm": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_combined": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_match_blowout": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            }
+          },
+          "scoreboardValues": {
+            "assists": {
+              "basic": {
+                "value": 9.0,
+                "displayValue": "9"
+              }
+            },
+            "deaths": {
+              "basic": {
+                "value": 8.0,
+                "displayValue": "8"
+              }
+            },
+            "kills": {
+              "basic": {
+                "value": 27.0,
+                "displayValue": "27"
+              }
+            },
+            "efficiency": {
+              "basic": {
+                "value": 3.375,
+                "displayValue": "3.38"
+              }
+            },
+            "score": {
+              "basic": {
+                "value": 54.0,
+                "displayValue": "54"
+              }
+            },
+            "player_score": {
+              "basic": {
+                "value": 62.0,
+                "displayValue": "62"
+              }
+            },
+            "bonus_score": {
+              "basic": {
+                "value": 460.0,
+                "displayValue": "460"
+              }
+            },
+            "performance_score": {
+              "basic": {
+                "value": 578.66668701171875,
+                "displayValue": "579"
+              }
+            },
+            "performance_grade_multiplier": {
+              "basic": {
+                "value": 1.5707999467849731,
+                "displayValue": "2"
+              }
+            }
+          }
+        }
+      },
+      {
+        "standing": 0,
+        "score": {
+          "basic": {
+            "value": 45.0,
+            "displayValue": "45"
+          }
+        },
+        "player": {
+          "destinyUserInfo": {
+            "iconPath": "/common/destiny2_content/icons/anonymised.jpg",
+            "crossSaveOverride": 0,
+            "applicableMembershipTypes": [
+              1
+            ],
+            "isPublic": true,
+            "membershipType": 1,
+            "membershipId": "4611686018000000003",
+            "displayName": "PlatformName3",
+            "bungieGlobalDisplayName": "GlobalName3",
+            "bungieGlobalDisplayNameCode": 1003
+          },
+          "characterClass": "Warlock",
+          "classHash": 2271682572,
+          "raceHash": 3887404748,
+          "genderHash": 2204441813,
+          "characterLevel": 50,
+          "lightLevel": 550,
+          "emblemHash": 1
+        },
+        "characterId": "2305843009000000003",
+        "values": {
+          "assists": {
+            "basic": {
+              "value": 10.0,
+              "displayValue": "10"
+            }
+          },
+          "score": {
+            "basic": {
+              "value": 45.0,
+              "displayValue": "45"
+            }
+          },
+          "kills": {
+            "basic": {
+              "value": 14.0,
+              "displayValue": "14"
+            }
+          },
+          "averageScorePerKill": {
+            "basic": {
+              "value": 3.2142857142857144,
+              "displayValue": "3.21"
+            }
+          },
+          "deaths": {
+            "basic": {
+              "value": 7.0,
+              "displayValue": "7"
+            }
+          },
+          "averageScorePerLife": {
+            "basic": {
+              "value": 5.625,
+              "displayValue": "5.63"
+            }
+          },
+          "completed": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Yes"
+            }
+          },
+          "opponentsDefeated": {
+            "basic": {
+              "value": 24.0,
+              "displayValue": "24"
+            }
+          },
+          "efficiency": {
+            "basic": {
+              "value": 3.4285714285714284,
+              "displayValue": "3.43"
+            }
+          },
+          "killsDeathsRatio": {
+            "basic": {
+              "value": 2.0,
+              "displayValue": "2.00"
+            }
+          },
+          "killsDeathsAssists": {
+            "basic": {
+              "value": 2.7142857142857144,
+              "displayValue": "2.71"
+            }
+          },
+          "activityDurationSeconds": {
+            "basic": {
+              "value": 514.0,
+              "displayValue": "8m 34s"
+            }
+          },
+          "standing": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Victory"
+            }
+          },
+          "team": {
+            "basic": {
+              "value": 19.0,
+              "displayValue": "19"
+            }
+          },
+          "completionReason": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Objective Completed"
+            }
+          },
+          "fireteamId": {
+            "basic": {
+              "value": -3.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "basic": {
+              "value": 100.0,
+              "displayValue": "1m 40s"
+            }
+          },
+          "timePlayedSeconds": {
+            "basic": {
+              "value": 414.0,
+              "displayValue": "6m 54s"
+            }
+          },
+          "playerCount": {
+            "basic": {
+              "value": 13.0,
+              "displayValue": "13"
+            }
+          },
+          "teamScore": {
+            "basic": {
+              "value": 150.0,
+              "displayValue": "150"
+            }
+          }
+        },
+        "extended": {
+          "weapons": [
+            {
+              "referenceId": 2873508409,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 12.0,
+                    "displayValue": "12"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 8.0,
+                    "displayValue": "8"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.66666666666666663,
+                    "displayValue": "67%"
+                  }
+                }
+              }
+            }
+          ],
+          "values": {
+            "medalUnknown": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "allMedalsEarned": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "precisionKills": {
+              "basic": {
+                "value": 9.0,
+                "displayValue": "9"
+              }
+            },
+            "weaponKillsGrenade": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "weaponKillsMelee": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "weaponKillsSuper": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "weaponKillsAbility": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "Medals_pvp_medal_ib_control_1b": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_control_1c": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_multi_3x": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_multi_2x": {
+              "basic": {
+                "value": 4.0,
+                "displayValue": "4"
+              }
+            },
+            "Medals_pvp_medal_ib_payback": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "Medals_pvp_medal_ib_avenger": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_defender": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_med": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_sm": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_shutdown": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_combined": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "Medals_pvp_medal_ib_match_blowout": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            }
+          },
+          "scoreboardValues": {
+            "assists": {
+              "basic": {
+                "value": 10.0,
+                "displayValue": "10"
+              }
+            },
+            "deaths": {
+              "basic": {
+                "value": 7.0,
+                "displayValue": "7"
+              }
+            },
+            "kills": {
+              "basic": {
+                "value": 24.0,
+                "displayValue": "24"
+              }
+            },
+            "efficiency": {
+              "basic": {
+                "value": 3.4285714626312256,
+                "displayValue": "3.43"
+              }
+            },
+            "score": {
+              "basic": {
+                "value": 45.0,
+                "displayValue": "45"
+              }
+            },
+            "player_score": {
+              "basic": {
+                "value": 41.0,
+                "displayValue": "41"
+              }
+            },
+            "bonus_score": {
+              "basic": {
+                "value": 460.0,
+                "displayValue": "460"
+              }
+            },
+            "performance_score": {
+              "basic": {
+                "value": 431.77557373046875,
+                "displayValue": "432"
+              }
+            },
+            "performance_grade_multiplier": {
+              "basic": {
+                "value": 1.3519998788833618,
+                "displayValue": "1"
+              }
+            }
+          }
+        }
+      },
+      {
+        "standing": 1,
+        "score": {
+          "basic": {
+            "value": 17.0,
+            "displayValue": "17"
+          }
+        },
+        "player": {
+          "destinyUserInfo": {
+            "iconPath": "/common/destiny2_content/icons/anonymised.jpg",
+            "crossSaveOverride": 2,
+            "applicableMembershipTypes": [
+              1,
+              3,
+              2
+            ],
+            "isPublic": true,
+            "membershipType": 2,
+            "membershipId": "4611686018000000004",
+            "displayName": "PlatformName4",
+            "bungieGlobalDisplayName": "GlobalName4",
+            "bungieGlobalDisplayNameCode": 1004
+          },
+          "characterClass": "Hunter",
+          "classHash": 671679327,
+          "raceHash": 3887404748,
+          "genderHash": 3111576190,
+          "characterLevel": 50,
+          "lightLevel": 530,
+          "emblemHash": 1
+        },
+        "characterId": "2305843009000000004",
+        "values": {
+          "assists": {
+            "basic": {
+              "value": 3.0,
+              "displayValue": "3"
+            }
+          },
+          "score": {
+            "basic": {
+              "value": 17.0,
+              "displayValue": "17"
+            }
+          },
+          "kills": {
+            "basic": {
+              "value": 9.0,
+              "displayValue": "9"
+            }
+          },
+          "averageScorePerKill": {
+            "basic": {
+              "value": 1.8888888888888888,
+              "displayValue": "1.89"
+            }
+          },
+          "deaths": {
+            "basic": {
+              "value": 12.0,
+              "displayValue": "12"
+            }
+          },
+          "averageScorePerLife": {
+            "basic": {
+              "value": 1.3076923076923077,
+              "displayValue": "1.31"
+            }
+          },
+          "completed": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Yes"
+            }
+          },
+          "opponentsDefeated": {
+            "basic": {
+              "value": 12.0,
+              "displayValue": "12"
+            }
+          },
+          "efficiency": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "1.00"
+            }
+          },
+          "killsDeathsRatio": {
+            "basic": {
+              "value": 0.75,
+              "displayValue": "0.75"
+            }
+          },
+          "killsDeathsAssists": {
+            "basic": {
+              "value": 0.875,
+              "displayValue": "0.88"
+            }
+          },
+          "activityDurationSeconds": {
+            "basic": {
+              "value": 514.0,
+              "displayValue": "8m 34s"
+            }
+          },
+          "standing": {
+            "basic": {
+              "value": 1.0,
+              "displayValue": "Defeat"
+            }
+          },
+          "team": {
+            "basic": {
+              "value": 20.0,
+              "displayValue": "20"
+            }
+          },
+          "completionReason": {
+            "basic": {
+              "value": 0.0,
+              "displayValue": "Objective Completed"
+            }
+          },
+          "fireteamId": {
+            "basic": {
+              "value": -4.0000000000000001E+18,
+              "displayValue": "-2147483648"
+            }
+          },
+          "startSeconds": {
+            "basic": {
+              "value": 118.0,
+              "displayValue": "1m 58s"
+            }
+          },
+          "timePlayedSeconds": {
+            "basic": {
+              "value": 396.0,
+              "displayValue": "6m 36s"
+            }
+          },
+          "playerCount": {
+            "basic": {
+              "value": 13.0,
+              "displayValue": "13"
+            }
+          },
+          "teamScore": {
+            "basic": {
+              "value": 87.0,
+              "displayValue": "87"
+            }
+          }
+        },
+        "extended": {
+          "weapons": [
+            {
+              "referenceId": 3203303472,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 4.0,
+                    "displayValue": "4"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 2.0,
+                    "displayValue": "2"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.5,
+                    "displayValue": "50%"
+                  }
+                }
+              }
+            },
+            {
+              "referenceId": 3926987546,
+              "values": {
+                "uniqueWeaponKills": {
+                  "basic": {
+                    "value": 2.0,
+                    "displayValue": "2"
+                  }
+                },
+                "uniqueWeaponPrecisionKills": {
+                  "basic": {
+                    "value": 0.0,
+                    "displayValue": "0"
+                  }
+                },
+                "uniqueWeaponKillsPrecisionKills": {
+                  "basic": {
+                    "value": 0.0,
+                    "displayValue": "0%"
+                  }
+                }
+              }
+            }
+          ],
+          "values": {
+            "allMedalsEarned": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "precisionKills": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "weaponKillsGrenade": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "weaponKillsMelee": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "weaponKillsSuper": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "weaponKillsAbility": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "Medals_pvp_medal_ib_control_2d": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_payback": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_avenger": {
+              "basic": {
+                "value": 4.0,
+                "displayValue": "4"
+              }
+            },
+            "Medals_pvp_medal_ib_defender": {
+              "basic": {
+                "value": 2.0,
+                "displayValue": "2"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_shutdown": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            },
+            "Medals_pvp_medal_ib_streak_combined": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1"
+              }
+            }
+          },
+          "scoreboardValues": {
+            "assists": {
+              "basic": {
+                "value": 3.0,
+                "displayValue": "3"
+              }
+            },
+            "deaths": {
+              "basic": {
+                "value": 12.0,
+                "displayValue": "12"
+              }
+            },
+            "kills": {
+              "basic": {
+                "value": 12.0,
+                "displayValue": "12"
+              }
+            },
+            "efficiency": {
+              "basic": {
+                "value": 1.0,
+                "displayValue": "1.00"
+              }
+            },
+            "score": {
+              "basic": {
+                "value": 17.0,
+                "displayValue": "17"
+              }
+            },
+            "player_score": {
+              "basic": {
+                "value": 21.0,
+                "displayValue": "21"
+              }
+            },
+            "bonus_score": {
+              "basic": {
+                "value": 0.0,
+                "displayValue": "0"
+              }
+            },
+            "performance_score": {
+              "basic": {
+                "value": 225.40000915527344,
+                "displayValue": "225"
+              }
+            },
+            "performance_grade_multiplier": {
+              "basic": {
+                "value": 1.3779999017715454,
+                "displayValue": "1"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "teams": [
+      {
+        "teamId": 19,
+        "standing": {
+          "basic": {
+            "value": 0.0,
+            "displayValue": "Victory"
+          }
+        },
+        "score": {
+          "basic": {
+            "value": 150.0,
+            "displayValue": "150"
+          }
+        },
+        "teamName": "19"
+      },
+      {
+        "teamId": 20,
+        "standing": {
+          "basic": {
+            "value": 1.0,
+            "displayValue": "Defeat"
+          }
+        },
+        "score": {
+          "basic": {
+            "value": 87.0,
+            "displayValue": "87"
+          }
+        },
+        "teamName": "20"
+      }
+    ]
+  },
+  "ErrorCode": 1,
+  "ThrottleSeconds": 0,
+  "ErrorStatus": "Success",
+  "Message": "Ok",
+  "MessageData": {}
+}
