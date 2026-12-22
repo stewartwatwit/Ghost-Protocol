@@ -84,5 +84,8 @@ class BungieManifestClientTest {
                 .willReturn(aResponse().withHeader("Content-Encoding", "gzip").withBody(compressed.toByteArray())));
 
         assertThat(client.fetchWeapons(CONTENT_PATH)).isEqualTo(plain);
+        // The plain stub would answer a request without the header, so check that it was sent.
+        bungie.verify(2, getRequestedFor(urlEqualTo(CONTENT_PATH))
+                .withHeader("Accept-Encoding", equalTo("gzip")));
     }
 }
