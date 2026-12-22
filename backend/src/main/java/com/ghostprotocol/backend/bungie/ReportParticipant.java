@@ -9,7 +9,7 @@ import java.util.Map;
  * clash, and a missing stat has no entry. weapons is null when Bungie sent no
  * weapon data, which is not the same as a confirmed-empty list.
  */
-public record ReportPlayer(
+public record ReportParticipant(
         String characterId,
         String membershipId,
         Integer membershipType,

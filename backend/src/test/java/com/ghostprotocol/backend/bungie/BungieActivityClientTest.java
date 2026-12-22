@@ -175,13 +175,13 @@ class BungieActivityClientTest {
                 2870733370L, 4242091248L, 43, List.of(5, 19, 43), false));
         assertThat(report.activityWasStartedFromBeginning()).isFalse();
         assertThat(report.players())
-                .extracting(ReportPlayer::characterId, ReportPlayer::membershipId, ReportPlayer::membershipType,
-                        ReportPlayer::displayName, ReportPlayer::standing)
+                .extracting(ReportParticipant::characterId, ReportParticipant::membershipId, ReportParticipant::membershipType,
+                        ReportParticipant::displayName, ReportParticipant::standing)
                 .containsExactly(
                         tuple("2305843009000000002", "4611686018000000002", 1, "GlobalName2", 0),
                         tuple("2305843009000000003", "4611686018000000003", 1, "GlobalName3", 0),
                         tuple("2305843009000000004", "4611686018000000004", 2, "GlobalName4", 1));
-        ReportPlayer player = report.players().get(0);
+        ReportParticipant player = report.players().get(0);
         assertThat(player.values().get("kills")).isEqualByComparingTo("19");
         assertThat(player.values().get("efficiency")).isEqualByComparingTo("3.5");
         assertThat(player.values()).doesNotContainKey("weaponKillsSuper");
@@ -196,7 +196,7 @@ class BungieActivityClientTest {
                         p -> p.extendedValues().get("weaponKillsSuper").intValueExact())
                 .containsExactly(tuple(19, 2), tuple(14, 1), tuple(9, 0));
         assertThat(report.players())
-                .flatExtracting(ReportPlayer::weapons)
+                .flatExtracting(ReportParticipant::weapons)
                 .extracting(ReportWeapon::referenceId, w -> w.values().get("uniqueWeaponKills").intValueExact())
                 .containsExactly(tuple(1552443158L, 9), tuple(3836861464L, 2), tuple(2873508409L, 12),
                         tuple(3203303472L, 4), tuple(3926987546L, 2));
@@ -206,7 +206,7 @@ class BungieActivityClientTest {
     void reportKeepsA64BitFireteamIdExactly() {
         stubReport(fixture("pgcr-pvp.json"));
 
-        ReportPlayer player = client.fetchPostGameReport("1000000001").players().get(0);
+        ReportParticipant player = client.fetchPostGameReport("1000000001").players().get(0);
 
         assertThat(player.values().get("fireteamId").toBigIntegerExact()).isEqualTo("-2000000000000000100");
     }
@@ -215,7 +215,7 @@ class BungieActivityClientTest {
     void reportWithoutExtendedWeaponsHasNullWeapons() {
         stubReport(fixture("pgcr-no-weapons.json"));
 
-        ReportPlayer player = client.fetchPostGameReport("1000000001").players().get(0);
+        ReportParticipant player = client.fetchPostGameReport("1000000001").players().get(0);
 
         assertThat(player.weapons()).isNull();
         assertThat(player.extendedValues()).containsKey("weaponKillsSuper");
@@ -227,7 +227,7 @@ class BungieActivityClientTest {
                 "entries": [ { "extended": { "weapons": [] } } ]
                 """));
 
-        ReportPlayer player = client.fetchPostGameReport("1000000001").players().get(0);
+        ReportParticipant player = client.fetchPostGameReport("1000000001").players().get(0);
 
         assertThat(player.weapons()).isEmpty();
         assertThat(player.values()).isEmpty();

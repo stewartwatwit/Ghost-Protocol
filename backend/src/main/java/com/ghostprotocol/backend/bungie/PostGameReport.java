@@ -6,5 +6,5 @@ import java.util.List;
 public record PostGameReport(
         ActivityDetails activity,
         Boolean activityWasStartedFromBeginning,
-        List<ReportPlayer> players) {
+        List<ReportParticipant> players) {
 }

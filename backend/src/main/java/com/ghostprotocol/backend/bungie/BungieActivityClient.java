@@ -147,10 +147,10 @@ public class BungieActivityClient {
                 dto.mode(), dto.modes(), dto.isPrivate());
     }
 
-    private static ReportPlayer reportPlayer(PostGameReportDto.EntryDto entry) {
+    private static ReportParticipant reportPlayer(PostGameReportDto.EntryDto entry) {
         PostGameReportDto.UserInfoDto user = entry.player() == null ? null : entry.player().destinyUserInfo();
         PostGameReportDto.ExtendedDto extended = entry.extended();
-        return new ReportPlayer(
+        return new ReportParticipant(
                 entry.characterId(),
                 user == null ? null : user.membershipId(),
                 user == null ? null : user.membershipType(),
