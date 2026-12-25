@@ -410,7 +410,8 @@ class AuthControllerTest {
     private void stubSuccessfulTokenExchange(String accessToken, String refreshToken) {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
-                .withBasicAuth("test-client-id", "test-client-secret")
+                // base64 of test-client-id:test-client-secret; withBasicAuth would ignore its letter case.
+                .withHeader("Authorization", equalTo("Basic dGVzdC1jbGllbnQtaWQ6dGVzdC1jbGllbnQtc2VjcmV0"))
                 .withFormParam("grant_type", equalTo("authorization_code"))
                 .withFormParam("code", equalTo("auth-code"))
                 .willReturn(okJson("""
