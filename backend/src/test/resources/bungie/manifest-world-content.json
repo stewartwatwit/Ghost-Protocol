@@ -1,0 +1,35 @@
+{
+  "DestinyActivityDefinition": {
+    "900": { "hash": 900, "itemType": 3, "displayProperties": { "name": "An activity, not an item" } }
+  },
+  "DestinyInventoryItemDefinition": {
+    "1001": {
+      "hash": 1001,
+      "itemType": 3,
+      "itemTypeDisplayName": "Auto Rifle",
+      "defaultDamageType": 1,
+      "inventory": { "tierType": 5, "maxStackSize": 1 },
+      "displayProperties": { "name": "Test Auto Rifle", "icon": "/common/destiny2_content/icons/auto.jpg", "description": "x" },
+      "sockets": { "socketEntries": [ { "singleInitialItemHash": 5 } ] }
+    },
+    "1002": {
+      "hash": 1002,
+      "itemType": 3,
+      "itemTypeDisplayName": "Linear Fusion Rifle",
+      "defaultDamageType": 3,
+      "inventory": { "tierType": 6 },
+      "displayProperties": { "name": "Test Fusion", "icon": "/common/destiny2_content/icons/fusion.jpg" }
+    },
+    "2001": {
+      "hash": 2001,
+      "itemType": 2,
+      "itemTypeDisplayName": "Helmet",
+      "displayProperties": { "name": "Test Helmet" }
+    },
+    "1003": { "hash": 1003, "itemType": 3, "displayProperties": { "name": "" } },
+    "4294967295": { "hash": 4294967295, "itemType": 3, "displayProperties": {} }
+  },
+  "DestinyVendorDefinition": {
+    "901": { "hash": 901, "itemType": 3, "displayProperties": { "name": "A vendor, not an item" } }
+  }
+}

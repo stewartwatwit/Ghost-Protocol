@@ -56,7 +56,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 
 - [x] **Design first, then implement: what runs a new user's first Guardian sync.** `sync_job` requires a character, so the per-character job design can't start a new user off. Agreed direction: start the Guardian sync in the background right after login, so a Bungie failure can't block signing in, with the recurring `ingestion` job refreshing existing users. See `OPEN_QUESTIONS.md` #16; [issue #27](https://github.com/stewartwatwit/Ghost-Protocol/issues/27) is best fixed before or alongside this, because stale rows only build up once syncs run repeatedly. **Done on branch `guardian/login-sync`:** every successful login now starts a background Guardian sync (state saved in the new `guardian_sync` table and returned on `GET /api/guardian/profile`); the recurring `ingestion` job still handles refreshing existing users. [PR #31](https://github.com/stewartwatwit/Ghost-Protocol/pull/31).
 - [x] Implement `activity` module's `GetActivityHistory` + `GetPostGameCarnageReport` integration. **Done on branch `activity/history-pgcr-client`:** `bungie`'s activity client fetches one history page and one PGCR, proven with a live check; nothing is saved or calls it yet. [PR #34](https://github.com/stewartwatwit/Ghost-Protocol/pull/34).
-- [ ] Download the Destiny manifest (download/diff/upsert of `weapon_definition`) before the upsert step below, which needs those rows. See `OPEN_QUESTIONS.md` #17.
+- [x] Download the Destiny manifest (download/diff/upsert of `weapon_definition`) before the upsert step below, which needs those rows. See `OPEN_QUESTIONS.md` #17. **Done in [PR #37](https://github.com/stewartwatwit/Ghost-Protocol/pull/37).**
 - [ ] Implement the idempotent upsert logic (`bungie_instance_id` unique constraint, `ON CONFLICT` handling).
 - [ ] Implement `weapon_data_status` tracking (`present`/`absent`/`unknown`).
 - [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep.
@@ -82,6 +82,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [ ] Wire the `ingestion` scheduler to its production trigger (the GitHub Actions free-tier workaround from `DEPLOYMENT_PLAN.md`, since Render's free tier has no native cron/background worker).
 - [ ] Add monitoring/visibility into `sync_checkpoint`/`sync_job` state (even a simple admin-only status endpoint for Phase A).
 - [ ] Harden error handling across the ingestion pipeline based on real-world behavior observed since M4.
+- [ ] Add recurring Destiny manifest syncs alongside the startup check, and revisit a lock once runs can overlap (M4 step 3 syncs only at startup, with no lock).
 - [ ] Load-test the ingestion pipeline against a larger synthetic history (simulating a long-tenured account) to validate the checkpoint/backoff design under volume, not just unit-test fixtures.
 
 ## M8 — Testing and Security
