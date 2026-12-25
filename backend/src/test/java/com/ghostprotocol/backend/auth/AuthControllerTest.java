@@ -93,7 +93,7 @@ class AuthControllerTest {
     @Test
     void newUserCompletesLoginAndIsPersistedWithEncryptedTokens() throws Exception {
         stubSuccessfulTokenExchange("fresh-access-token", "fresh-refresh-token");
-        stubSuccessfulMembershipLookup("222222", "GuardianOne");
+        stubSuccessfulMembershipLookup("fresh-access-token", "222222", "GuardianOne");
 
         when(userRepository.findByBungieMembershipId("222222")).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
@@ -131,7 +131,7 @@ class AuthControllerTest {
     @Test
     void returningUserUpdatesExistingTokenRowAndClearsNeedsReauth() throws Exception {
         stubSuccessfulTokenExchange("new-access-token", "new-refresh-token");
-        stubSuccessfulMembershipLookup("333333", "ReturningGuardian");
+        stubSuccessfulMembershipLookup("new-access-token", "333333", "ReturningGuardian");
 
         User existingUser = new User();
         ReflectionTestUtils.setField(existingUser, "id", 5L);
@@ -171,6 +171,36 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest());
 
         wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
+    }
+
+    @Test
+    void missingStateIsRejectedDuringLogin() throws Exception {
+        Cookie session = startOAuth();
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code"))
+                .andExpect(status().isBadRequest());
+
+        wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
+    }
+
+    @Test
+    void missingStateIsRejectedWithNoLoginInProgress() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").param("code", "auth-code"))
+                .andExpect(status().isBadRequest());
+
+        wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
+    }
+
+    @Test
+    void stateCannotBeReusedAfterSuccessfulLogin() throws Exception {
+        // Replay on the post-login session: the pre-login ID is dead, so it would be rejected regardless.
+        Cookie authenticatedSession = completeLogin(startOAuth(), 14L, "101010", "ReplayGuardian", false);
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback")
+                        .cookie(authenticatedSession).param("code", "auth-code").param("state", capturedState))
+                .andExpect(status().isBadRequest());
+
+        wireMock.verify(1, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
     }
 
     @Test
@@ -331,7 +361,7 @@ class AuthControllerTest {
     private Cookie completeLogin(Cookie preLoginSession, Long userId, String membershipId, String displayName, boolean needsReauth)
             throws Exception {
         stubSuccessfulTokenExchange("access-" + membershipId, "refresh-" + membershipId);
-        stubSuccessfulMembershipLookup(membershipId, displayName);
+        stubSuccessfulMembershipLookup("access-" + membershipId, membershipId, displayName);
         when(userRepository.findByBungieMembershipId(membershipId)).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
@@ -376,9 +406,14 @@ class AuthControllerTest {
         throw new IllegalStateException("No state param in authorizeUrl: " + authorizeUrl);
     }
 
+    /** Only answers the code exchange Bungie would accept; anything else gets a 404 and fails the login. */
     private void stubSuccessfulTokenExchange(String accessToken, String refreshToken) {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
+                // base64 of test-client-id:test-client-secret; withBasicAuth would ignore its letter case.
+                .withHeader("Authorization", equalTo("Basic dGVzdC1jbGllbnQtaWQ6dGVzdC1jbGllbnQtc2VjcmV0"))
+                .withFormParam("grant_type", equalTo("authorization_code"))
+                .withFormParam("code", equalTo("auth-code"))
                 .willReturn(okJson("""
                         {
                           "access_token": "%s",
@@ -390,9 +425,11 @@ class AuthControllerTest {
                         """.formatted(accessToken, refreshToken))));
     }
 
-    private void stubSuccessfulMembershipLookup(String membershipId, String displayName) {
+    /** Only answers a lookup made with the access token the code exchange just issued. */
+    private void stubSuccessfulMembershipLookup(String accessToken, String membershipId, String displayName) {
         wireMock.stubFor(get(urlEqualTo("/Platform/User/GetMembershipsForCurrentUser/"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
+                .withHeader("Authorization", equalTo("Bearer " + accessToken))
                 .willReturn(okJson("""
                         {
                           "Response": {
