@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -16,6 +17,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPOutputStream;
 
@@ -28,6 +31,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.doReturn;
 
 /**
  * The manifest sync end to end: WireMock is Bungie, the repositories are real
@@ -36,6 +40,9 @@ import static org.assertj.core.api.Assertions.tuple;
 @SpringBootTest
 @ExtendWith(TrustWireMockCertificate.class)
 class ManifestSyncServiceTest {
+
+    /** Longer than the column Hibernate creates on H2. */
+    private static final String TOO_LONG = "x".repeat(300);
 
     @RegisterExtension
     static WireMockExtension bungie = WireMockExtension.newInstance()
@@ -52,8 +59,11 @@ class ManifestSyncServiceTest {
     @Autowired
     private ManifestSyncService syncService;
 
-    @Autowired
+    @SpyBean
     private WeaponDefinitionRepository weapons;
+
+    @Autowired
+    private WeaponDefinitionLookup lookup;
 
     @Autowired
     private ManifestVersionRepository versions;
@@ -84,8 +94,8 @@ class ManifestSyncServiceTest {
 
     @Test
     void aFailurePartwayThroughSavingRollsBackEveryWrite() {
-        // The second weapon with hash 1 breaks the unique constraint after the first is inserted.
-        publish("v1", content(weapon(1, "Ace"), weapon(2, "Deuce"), entry("99", 1, 3, "Again")));
+        // Weapon 3's name doesn't fit the column, so its insert fails after the first two.
+        publish("v1", content(weapon(1, "Ace"), weapon(2, "Deuce"), weapon(3, TOO_LONG)));
 
         assertThatThrownBy(syncService::sync).isInstanceOf(RuntimeException.class);
 
@@ -128,21 +138,38 @@ class ManifestSyncServiceTest {
 
     @Test
     void aFailedRefreshKeepsTheOldRowsAndVersionAndTheNextRunTriesAgain() {
-        publish("v1", content(weapon(1, "Ace")));
+        publish("v1", content(weapon(1, "Ace"), weapon(3, "Trey")));
         syncService.sync();
 
-        publish("v2", content(weapon(1, "Ace Reforged"), weapon(2, "Deuce"), entry("99", 2, 3, "Again")));
+        // Weapon 3's update fails after weapon 2 is inserted and weapon 1 updated.
+        publish("v2", content(weapon(1, "Ace Reforged"), weapon(2, "Deuce"), weapon(3, TOO_LONG)));
         assertThatThrownBy(syncService::sync).isInstanceOf(RuntimeException.class);
 
         assertThat(weapons.findAll())
                 .extracting(WeaponDefinition::getDisplayName, WeaponDefinition::getManifestVersion)
-                .containsExactly(tuple("Ace", "v1"));
+                .containsExactlyInAnyOrder(tuple("Ace", "v1"), tuple("Trey", "v1"));
         assertThat(versions.findAll()).extracting(ManifestVersion::getVersion).containsExactly("v1");
 
         publish("v2", content(weapon(1, "Ace Reforged")));
         syncService.sync();
 
         assertThat(stored(1).getDisplayName()).isEqualTo("Ace Reforged");
+    }
+
+    @Test
+    void aPlaceholderAddedAfterTheStoredHashesAreReadIsFilledIn() {
+        Long id = lookup.idsByItemHash(List.of(1L)).get(1L);
+        // What the refresh sees if a report save commits the placeholder just after this read.
+        doReturn(Set.of()).when(weapons).findAllItemHashes();
+        publish("v1", content(weapon(1, "Ace"), weapon(2, "Deuce")));
+
+        syncService.sync();
+
+        assertThat(stored(1)).extracting(WeaponDefinition::getId, WeaponDefinition::getDisplayName,
+                WeaponDefinition::getManifestVersion, WeaponDefinition::isActive)
+                .containsExactly(id, "Ace", "v1", true);
+        assertThat(stored(2).getDisplayName()).isEqualTo("Deuce");
+        assertThat(versions.count()).isEqualTo(1);
     }
 
     @Test

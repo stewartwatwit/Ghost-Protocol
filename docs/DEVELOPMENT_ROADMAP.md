@@ -59,7 +59,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [x] Download the Destiny manifest (download/diff/upsert of `weapon_definition`) before the upsert step below, which needs those rows. See `OPEN_QUESTIONS.md` #17. **Done in [PR #37](https://github.com/stewartwatwit/Ghost-Protocol/pull/37).**
 - [x] Implement the idempotent upsert logic (`bungie_instance_id` unique constraint, `ON CONFLICT` handling). **Done:** `activity`'s save service, not yet called by anything. [PR #46](https://github.com/stewartwatwit/Ghost-Protocol/pull/46).
 - [x] Implement `weapon_data_status` tracking (`present`/`absent`/`unknown`). **Done** in the same PR, [PR #46](https://github.com/stewartwatwit/Ghost-Protocol/pull/46).
-- [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep.
+- [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep. Also handle the two items deferred from PR #46: `complete` activities where a saved user's row is still slim (`OPEN_QUESTIONS.md` #20) and the size of the history-page transaction (`OPEN_QUESTIONS.md` #21).
 - [ ] Tests: duplicate-activity prevention under concurrent/re-run syncs; checkpoint resume after a simulated crash; retry/backoff behavior against mocked 429/`ThrottleSeconds` responses; partial-PGCR-failure isolation (one bad activity doesn't block the rest of the backlog).
 
 ## M5 — Historical Data and Analytics
