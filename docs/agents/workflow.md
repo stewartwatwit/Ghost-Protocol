@@ -9,9 +9,29 @@ How implementation steps turn into branches, PRs, and doc updates for this repo.
 - Branch prefix: the module name once a step lives squarely in one module (`auth/`, `guardian/`, `activity/`, `weapon/`, `ingestion/`, `analytics/`, matching `SYSTEM_ARCHITECTURE.md`'s module boundaries). Use `infra/`/`docs/` for cross-cutting work. (`poc/` was M0-only.)
 - Merge every PR as a regular merge commit — no squash, no rebase.
 
+## Flow per step
+
+1. **Plan** (Opus, main session): agree the approach with the user and write the spec.
+2. **Implement** (Sonnet, fresh subagent): once the user approves the plan, the main session hands the spec to the `implementer` subagent (`.claude/agents/implementer.md`), which writes the code and tests and reports back.
+3. **Run** (user): the user runs it locally and confirms it works.
+4. **Review** (fresh subagents): the main session runs both review skills, before the PR opens. See **PR review** below.
+5. **Triage** (Opus, main session): fix clear-cut findings, take ambiguous ones to the user, then open the PR.
+
+### Where the spec lives
+
+- Roadmap step: the "Current Spec" note in the Obsidian vault.
+- Work that starts from a GitHub issue: a comment on that issue.
+
+The implementer sees only what it is handed, so pass it the spec text or the note's absolute path. The vault is gitignored and therefore missing from git worktrees, so a relative path to the note won't work there.
+
+### Exceptions
+
+- One-line changes: the main session makes them itself, with no handoff.
+- Work the user wants to watch or steer: the user starts a separate Sonnet session instead of using the subagent.
+
 ## PR review — automated
 
-Flow per step: Claude writes the code → the user runs it locally and confirms it works → Claude automatically runs the review, before opening the PR:
+Reviews are done by subagents with fresh context, never by the agent that wrote the code. The main session starts both skills directly, and each runs its checks in its own subagents:
 
 1. **`mattpocock-skills:code-review`** — Standards axis against this repo's documented conventions, Spec axis against the relevant `DEVELOPMENT_ROADMAP.md` bullet(s) this step implements (plus whichever design doc, e.g. `SYSTEM_ARCHITECTURE.md`/`DATABASE_DESIGN.md`, is relevant).
 2. **`security-review`** — vulnerability/security pass over the pending changes.
@@ -20,7 +40,7 @@ No third review skill is run — these two cover correctness, standards, spec-ma
 
 Findings handling: fix clear-cut findings automatically and open the PR already clean. Surface genuinely ambiguous findings to the user and get a call before fixing/opening.
 
-This replaces the earlier rule that review was user-triggered only; the working agent now triggers it itself as a normal part of finishing a step.
+This replaces the earlier rule that review was user-triggered only; the main session now triggers it itself as a normal part of finishing a step.
 
 ### PR body
 
@@ -35,7 +55,7 @@ This replaces the earlier rule that review was user-triggered only; the working 
 - **Roadmap**: at the start of every new step, check `docs/DEVELOPMENT_ROADMAP.md` for the item(s) it covers. Every time a step lands, check off the completed item(s) with a link to its PR, and note in-progress ones (PR link + what's left).
 - **Design docs** (`SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, etc.): left as-is by default. Update only when a step makes a substantial, deliberate deviation from them worth recording — not proactively on every touch.
 - **`docs/CHANGELOG.md`**: appended once per milestone closeout, not per-PR.
-- **CI**: intentionally deferred to M9. Until then, "tests pass" means the local run during the write → run → review flow, not a CI gate.
+- **CI**: intentionally deferred to M9. Until then, "tests pass" means the local run during the implement → run → review flow, not a CI gate.
 
 ## Changing this doc
 
