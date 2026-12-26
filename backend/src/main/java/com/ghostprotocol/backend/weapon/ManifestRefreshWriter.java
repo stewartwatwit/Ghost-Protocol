@@ -11,7 +11,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,28 +43,31 @@ class ManifestRefreshWriter {
         OffsetDateTime timestamp = OffsetDateTime.ofInstant(now, ZoneOffset.UTC);
         Set<Long> stored = weaponRepository.findAllItemHashes();
 
-        List<ManifestWeapon> known = new ArrayList<>();
-        List<ManifestWeapon> added = new ArrayList<>();
-        for (ManifestWeapon weapon : weapons) {
-            (stored.contains(weapon.itemHash()) ? known : added).add(weapon);
-        }
+        // A report save may add a placeholder for one of these after the read above, so the insert
+        // skips conflicts and the update that follows fills every listed weapon. Both sides insert
+        // in hash order, so they can't deadlock.
+        List<ManifestWeapon> added = weapons.stream()
+                .filter(weapon -> !stored.contains(weapon.itemHash()))
+                .sorted(Comparator.comparing(ManifestWeapon::itemHash))
+                .toList();
 
-        jdbcTemplate.batchUpdate("""
-                update weapon_definition set display_name = ?, icon_path = ?, item_type = ?, damage_type = ?,
-                    tier_type = ?, manifest_version = ?, is_active = true, updated_at = ?
-                where item_hash = ?""", known, BATCH_SIZE, (statement, weapon) -> {
-            setColumns(statement, weapon, version);
-            statement.setObject(7, timestamp);
-            statement.setLong(8, weapon.itemHash());
-        });
         jdbcTemplate.batchUpdate("""
                 insert into weapon_definition (display_name, icon_path, item_type, damage_type, tier_type,
                     manifest_version, is_active, created_at, updated_at, item_hash)
-                values (?, ?, ?, ?, ?, ?, true, ?, ?, ?)""", added, BATCH_SIZE, (statement, weapon) -> {
+                values (?, ?, ?, ?, ?, ?, true, ?, ?, ?)
+                on conflict do nothing""", added, BATCH_SIZE, (statement, weapon) -> {
             setColumns(statement, weapon, version);
             statement.setObject(7, timestamp);
             statement.setObject(8, timestamp);
             statement.setLong(9, weapon.itemHash());
+        });
+        jdbcTemplate.batchUpdate("""
+                update weapon_definition set display_name = ?, icon_path = ?, item_type = ?, damage_type = ?,
+                    tier_type = ?, manifest_version = ?, is_active = true, updated_at = ?
+                where item_hash = ?""", weapons, BATCH_SIZE, (statement, weapon) -> {
+            setColumns(statement, weapon, version);
+            statement.setObject(7, timestamp);
+            statement.setLong(8, weapon.itemHash());
         });
 
         // Retired, never deleted: past usage rows point at them.
@@ -86,7 +89,7 @@ class ManifestRefreshWriter {
         versionRepository.save(applied);
     }
 
-    /** The first six parameters, which the update and the insert share. */
+    /** The first six parameters, which the insert and the update share. */
     private static void setColumns(PreparedStatement statement, ManifestWeapon weapon, String version)
             throws SQLException {
         statement.setString(1, weapon.displayName());

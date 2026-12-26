@@ -13,5 +13,7 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
 
     List<Character> findByLinkedDestinyAccountIdIn(Collection<Long> linkedDestinyAccountIds);
 
+    List<Character> findByDestinyCharacterIdIn(Collection<String> destinyCharacterIds);
+
     void deleteAllByLinkedDestinyAccountId(Long linkedDestinyAccountId);
 }

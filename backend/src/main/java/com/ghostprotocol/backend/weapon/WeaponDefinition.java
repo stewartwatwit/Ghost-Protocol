@@ -12,7 +12,8 @@ import java.time.Instant;
 /**
  * One weapon from the Destiny manifest. Never deleted: a weapon Bungie removes
  * is only marked inactive, so past usage rows stay valid. Written by
- * ManifestRefreshWriter's batched SQL, which sets every column itself.
+ * ManifestRefreshWriter's batched SQL, which sets every column itself, and as a
+ * blank placeholder by WeaponDefinitionLookup.
  */
 @Entity
 @Table(name = "weapon_definition")

@@ -107,6 +107,8 @@ One row per **Bungie activity instance**, shared across all participants.
 | `modes` | `SMALLINT[]` | full modes array Bungie returns |
 | `period` | `TIMESTAMPTZ NOT NULL` | activity start time, UTC |
 | `is_private` | `BOOLEAN NOT NULL DEFAULT false` | |
+| `reference_id` | `BIGINT` | the second activity definition hash Bungie sends (`referenceId`); nullable |
+| `was_started_from_beginning` | `BOOLEAN` | from the PGCR; nullable |
 | `pgcr_status` | `VARCHAR NOT NULL DEFAULT 'summary_only'` | `summary_only`, `complete`, `retry_pending`, `failed` |
 | `pgcr_fetch_attempts` | `SMALLINT NOT NULL DEFAULT 0` | |
 
@@ -120,16 +122,30 @@ Per-player-per-activity stats.
 |---|---|---|
 | `id` | `BIGSERIAL PK` | |
 | `activity_id` | `BIGINT NOT NULL FK -> activity.id` | |
-| `character_id` | `BIGINT FK -> character.id` | nullable — PGCRs include other players who may not be Ghost Protocol users |
-| `bungie_destiny_user_info` | `JSONB` | minimal denormalized snapshot (display name/platform) for non-tracked participants, so match context ("vs. PlayerX") renders without forcing a full account-link for every opponent — see `OPEN_QUESTIONS.md` #1 |
+| `bungie_character_id` | `VARCHAR NOT NULL` | Bungie's character ID, for every participant |
+| `character_id` | `BIGINT FK -> character.id` | nullable — set only for a Ghost Protocol user's saved character |
+| `bungie_destiny_user_info` | `JSONB` | minimal denormalized snapshot (membership ID, platform, display name) from the report, so match context ("vs. PlayerX") renders without forcing a full account-link for every opponent — see `OPEN_QUESTIONS.md` #1 |
 | `standing` | `SMALLINT` | win/loss/placement; nullable until PGCR fetched |
 | `completed` | `BOOLEAN` | |
 | `kills`, `deaths`, `assists`, `score` | `INT` | promoted, indexable columns for the common cross-mode stats |
 | `values` | `JSONB NOT NULL` | the full per-character stat dict beyond the promoted columns |
+| `extended_values` | `JSONB` | the full `extended.values` stat dict (grenade, melee, super, ability kills, medals); full rows only |
 | `weapon_data_status` | `VARCHAR NOT NULL DEFAULT 'unknown'` | `present`, `absent`, `unknown` — the explicit "no data vs. zero" flag required by `PRODUCT_REQUIREMENTS.md` §5 |
 
-Constraints: `UNIQUE (activity_id, character_id)` as a partial unique index `WHERE character_id IS NOT NULL`; a second partial unique index on `(activity_id, bungie_destiny_user_info->>'membershipId')` `WHERE character_id IS NULL`, so untracked opponents are still deduplicated.
+Constraint: `UNIQUE (activity_id, bungie_character_id)` — idempotency key for this table, so one player on two characters keeps two rows.
 Index: `character_id` (drives most analytics reads).
+
+**Full and slim rows:** a Ghost Protocol user's row is full: linked character, identity snapshot, standing, promoted stats, `values`, `extended_values`, weapon usage and a `weapon_data_status`. Everyone else's row is slim: identity snapshot, standing, `completed`, `kills`, `deaths`, `assists` and `score`, with an empty `values`, no weapon rows and status `unknown`. A slim row becomes full on the same row when the report is saved again after that character is saved. A row that came from activity history alone has no identity snapshot or standing.
+
+**`weapon_data_status`:**
+
+| Status | Meaning |
+|---|---|
+| `present` | Bungie listed at least one weapon, or listed none and the player's kills are 0 (a confirmed zero, with no weapon rows) |
+| `absent` | Bungie listed no weapons, and kills are above 0 or missing |
+| `unknown` | this person's full report hasn't been saved yet, so it is still needed even if the activity is `complete` |
+
+`present` never drops back to `absent`. With `present` and no weapon rows, there were no weapon kills, but which weapons were carried is not known.
 
 **Why JSONB + promoted columns, not a fully normalized stats table:** Bungie's per-character `values` dict is a loosely-typed, mode-dependent bag that has grown over time without a versioned contract (`API_FEASIBILITY.md` §4). Fully normalizing every possible key into columns means a schema migration every time Bungie adds a stat, with most columns null for most modes. JSONB keeps ingestion simple and future-proof; the handful of stats that genuinely need fast/indexable cross-mode queries (kills, deaths, assists, score) are *also* promoted to typed columns, giving the best of both: no migration churn for the long tail, and real indexes for the common dashboard path.
 
@@ -146,7 +162,7 @@ Manifest-derived, static game data — physically separate from user data.
 | `item_type` | `VARCHAR` | |
 | `damage_type` | `SMALLINT` | |
 | `tier_type` | `SMALLINT` | |
-| `manifest_version` | `VARCHAR NOT NULL` | version this row was last refreshed from |
+| `manifest_version` | `VARCHAR NOT NULL` | version this row was last refreshed from; `placeholder` for a weapon seen in a report before the manifest listed it (blank name, inactive) |
 | `is_active` | `BOOLEAN NOT NULL DEFAULT true` | soft-flag if a hash disappears from a newer manifest — historical `activity_weapon_usage` rows still reference it, so it's never hard-deleted |
 
 ### `manifest_version`
