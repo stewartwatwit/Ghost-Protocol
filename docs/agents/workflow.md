@@ -15,7 +15,7 @@ How implementation steps turn into branches, PRs, and doc updates for this repo.
 2. **Implement** (Sonnet, fresh subagent): once the user approves the plan, the main session hands the spec to the `implementer` subagent (`.claude/agents/implementer.md`), which writes the code and tests and reports back.
 3. **Run** (user): the user runs it locally and confirms it works.
 4. **Review** (fresh subagents): the main session runs both review skills, before the PR opens. See **PR review** below.
-5. **Triage** (Opus, main session): fix clear-cut findings, take ambiguous ones to the user, then open the PR.
+5. **Triage** (Opus, main session): handle the findings (see **Findings handling** below), then open the PR.
 
 ### Where the spec lives
 
@@ -33,7 +33,7 @@ The implementer sees only what it is handed, so pass it the spec text or the not
 
 Reviews are done by subagents with fresh context, never by the agent that wrote the code. The main session starts both skills directly, and each runs its checks in its own subagents:
 
-1. **`mattpocock-skills:code-review`** — Standards axis against this repo's documented conventions, Spec axis against the relevant `DEVELOPMENT_ROADMAP.md` bullet(s) this step implements (plus whichever design doc, e.g. `SYSTEM_ARCHITECTURE.md`/`DATABASE_DESIGN.md`, is relevant).
+1. **`mattpocock-skills:code-review`** — Standards axis against this repo's documented conventions, Spec axis against the approved spec (see **Where the spec lives**), plus the `DEVELOPMENT_ROADMAP.md` bullet(s) or issue it came from (and whichever design doc, e.g. `SYSTEM_ARCHITECTURE.md`/`DATABASE_DESIGN.md`, is relevant).
 2. **`security-review`** — vulnerability/security pass over the pending changes.
 
 No third review skill is run — these two cover correctness, standards, spec-match, and security between them.
