@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -184,6 +185,18 @@ class GuardianSyncToProfileTest {
         profileOf(userB).andExpect(jsonPath("$.linkedAccounts.length()").value(0));
         expectOnlySteamAAndPsnA(profileOf(userA))
                 .andExpect(content().json(profileBefore, true));
+    }
+
+    @Test
+    void saveFailingPartwayLeavesNothingBehind() {
+        stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3"));
+        // The second character has no characterId, so the database rejects it after the first is written.
+        stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1), "\"no-id\": { \"classType\": 0 }"));
+
+        assertThatThrownBy(() -> sync(userA)).isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(characterRepository.findAll()).isEmpty();
+        assertThat(accountRepository.findByUserId(userA.getId())).isEmpty();
     }
 
     @Test
