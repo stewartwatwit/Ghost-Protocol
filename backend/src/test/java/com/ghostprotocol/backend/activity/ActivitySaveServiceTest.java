@@ -365,24 +365,37 @@ class ActivitySaveServiceTest {
     @Test
     void aLessCompleteReSaveErasesNothing() {
         saveCharacter("100");
-        saveService.saveReport(report(armed(4, List.of(weapon(900L, 3), weapon(800L, 1)))));
+        saveService.saveReport(report(new ReportParticipant("100", "m100", 3, "Me", 1, values(4),
+                Map.of("weaponKillsGrenade", decimal(1)), List.of(weapon(900L, 3), weapon(800L, 1)))));
 
         saveService.saveReport(new PostGameReport(
                 new ActivityDetails("555", Instant.parse("2026-12-01T10:00:00Z"), 11L, null, 5, null, null), null,
                 List.of(new ReportParticipant("100", null, null, null, null, Map.of(), Map.of(),
                         List.of(new ReportWeapon(900L, Map.of()))))));
-        saveService.saveReport(report(new ReportParticipant("100", "m100", 3, "Me", 1, values(4), Map.of(), null)));
+        assertNothingErased();
 
+        saveService.saveReport(report(new ReportParticipant("100", "m100", 3, "Me", 1, values(4), Map.of(), null)));
+        assertNothingErased();
+    }
+
+    /** Checked after each sparse save, so a later one can't put back what an earlier one wiped. */
+    private void assertNothingErased() {
         ActivityParticipant row = row("100");
-        assertThat(row.getKills()).isEqualTo(4);
+        assertThat(List.of(row.getKills(), row.getDeaths(), row.getAssists(), row.getScore()))
+                .containsExactly(4, 2, 3, 40);
+        assertThat(row.getCompleted()).isTrue();
         assertThat(row.getStanding()).isEqualTo(1);
         assertThat(row.getBungieDestinyUserInfo()).isEqualTo(new DestinyUserInfo("m100", 3, "Me"));
         assertThat(row.getValues()).containsKeys("kills", "efficiency");
+        assertThat(row.getExtendedValues()).containsKey("weaponKillsGrenade");
         assertThat(row.getWeaponDataStatus()).isEqualTo("present");
         assertThat(usages.findAll()).extracting(ActivityWeaponUsage::getKills).containsExactlyInAnyOrder(3, 1);
+        assertThat(usages.findAll()).allSatisfy(usage ->
+                assertThat(usage.getValues()).containsKey("uniqueWeaponKills"));
         assertThat(activities.findAll())
                 .extracting(Activity::getReferenceId, Activity::getWasStartedFromBeginning)
                 .containsExactly(tuple(22L, true));
+        assertThat(activities.findAll().get(0).getModes()).containsExactly(5, 10);
     }
 
     @Test
