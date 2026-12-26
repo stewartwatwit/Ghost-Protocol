@@ -27,7 +27,7 @@ The implementer sees only what it is handed, so pass it the spec text or the not
 ### Exceptions
 
 - One-line changes: the main session makes them itself, with no handoff.
-- Work the user wants to watch or steer: the user starts a separate Sonnet session instead of using the subagent.
+- Work the user wants to watch or steer: the user starts a separate Sonnet session instead of using the subagent. Review, triage and the PR still happen in the main Opus session.
 
 ## PR review — automated
 
