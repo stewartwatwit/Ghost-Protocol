@@ -45,4 +45,5 @@ Items that require the user's input, or that the proof-of-concept (Roadmap M0) m
 ## Activity Ingestion, found during M4 step 2 (new, 2026-12-20)
 
 17. **Weapon storage gap.** `activity_weapon_usage` requires a `weapon_definition` row, and those don't exist until the manifest is downloaded. That's why the manifest download moves from M5 into M4, ahead of the saving step.
-18. **Missing weapons with zero kills.** A live PGCR left out `extended.weapons` for a player with zero kills. **To decide before building `weapon_data_status`:** does that mean "no data" or a real zero?
+18. ~~**Missing weapons with zero kills.**~~ **Resolved (2026-12-26).** A live PGCR left out `extended.weapons` for a player with zero kills. **Decision:** no list with 0 kills is a confirmed zero (`present`, no weapon rows); no list with kills above 0 or missing is `absent`. See `DATABASE_DESIGN.md`.
+19. **Odd report entries: handled, not yet seen in real data.** A player with no character ID is skipped; if one character appears twice, the entry with more time played is kept; a weapon with no item hash is skipped; a weapon repeated in one player's list keeps the entry with more kills. Each logs a warning with the instance ID. Update this if one turns up.
