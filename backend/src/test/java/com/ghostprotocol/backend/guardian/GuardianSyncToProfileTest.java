@@ -190,7 +190,7 @@ class GuardianSyncToProfileTest {
     @Test
     void saveFailingPartwayLeavesNothingBehind() {
         stubLinkedProfiles(userA, mainCard("steam-a", STEAM, "3"));
-        // The second character has no characterId, so the database rejects it after the first is written.
+        // The second character has no characterId, so saving it fails after the first is written.
         stubProfile("steam-a", STEAM, withCharacters(character("hunter-a", 1), "\"no-id\": { \"classType\": 0 }"));
 
         assertThatThrownBy(() -> sync(userA)).isInstanceOf(DataIntegrityViolationException.class);
