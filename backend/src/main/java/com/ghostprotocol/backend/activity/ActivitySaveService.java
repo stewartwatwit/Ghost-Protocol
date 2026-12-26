@@ -158,7 +158,7 @@ public class ActivitySaveService {
             byCharacter.merge(player.characterId(), player, (kept, other) -> {
                 log.warn("activity {}: character {} is listed more than once, keeping the entry with more time played",
                         instanceId, kept.characterId());
-                return larger(other.values(), kept.values(), "timePlayedSeconds") ? other : kept;
+                return hasMore(other.values(), kept.values(), "timePlayedSeconds") ? other : kept;
             });
         }
         return byCharacter.values().stream()
@@ -179,7 +179,7 @@ public class ActivitySaveService {
             byHash.merge(weapon.referenceId(), weapon, (kept, other) -> {
                 log.warn("activity {}: weapon {} is listed more than once, keeping the entry with more kills",
                         instanceId, kept.referenceId());
-                return larger(other.values(), kept.values(), "uniqueWeaponKills") ? other : kept;
+                return hasMore(other.values(), kept.values(), "uniqueWeaponKills") ? other : kept;
             });
         }
         Collection<ReportWeapon> weapons = byHash.values();
@@ -189,7 +189,7 @@ public class ActivitySaveService {
     }
 
     /** Whether the first has more of the stat; a missing one counts as least. */
-    private static boolean larger(Map<String, BigDecimal> first, Map<String, BigDecimal> second, String stat) {
+    private static boolean hasMore(Map<String, BigDecimal> first, Map<String, BigDecimal> second, String stat) {
         BigDecimal candidate = first.get(stat);
         BigDecimal current = second.get(stat);
         return candidate != null && (current == null || candidate.compareTo(current) > 0);

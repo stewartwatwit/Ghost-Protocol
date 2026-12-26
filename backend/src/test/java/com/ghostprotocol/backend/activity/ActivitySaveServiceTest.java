@@ -126,18 +126,40 @@ class ActivitySaveServiceTest {
         PostGameReport report = report(player("100", "Me", 7), player("200", "Them", 3));
 
         saveService.saveReport(report);
-        List<Long> ids = participants.findAll().stream().map(ActivityParticipant::getId).toList();
+        List<ActivityParticipant> rows = participants.findAll();
+        List<ActivityWeaponUsage> carried = usages.findAll();
         saveService.saveReport(report);
 
         assertThat(activities.count()).isEqualTo(1);
-        assertThat(participants.findAll()).extracting(ActivityParticipant::getId)
-                .containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(participants.findAll())
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("updatedAt")
+                .containsExactlyInAnyOrderElementsOf(rows);
+        assertThat(usages.findAll())
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("updatedAt")
+                .containsExactlyInAnyOrderElementsOf(carried);
     }
 
     @Test
     void manySavesOfTheSameNewActivityAtOnceLeaveOneOfEach() throws Exception {
         saveCharacter("100");
-        PostGameReport report = report(player("100", "Me", 7), player("200", "Them", 3));
+
+        saveAtOnce(report(player("100", "Me", 7), player("200", "Them", 3)));
+
+        assertOneOfEach();
+    }
+
+    /** The activity is already there, so only the lock on its row keeps the saves apart. */
+    @Test
+    void manyReportSavesOfAnActivityKnownFromHistoryLeaveOneOfEach() throws Exception {
+        Character mine = saveCharacter("100");
+        saveService.saveHistoryPage(mine, page(history("555", values(7))));
+
+        saveAtOnce(report(player("100", "Me", 7), player("200", "Them", 3)));
+
+        assertOneOfEach();
+    }
+
+    private void saveAtOnce(PostGameReport report) throws Exception {
         int threads = 6;
         ExecutorService executor = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
@@ -157,8 +179,11 @@ class ActivitySaveServiceTest {
         } finally {
             executor.shutdownNow();
         }
+    }
 
+    private void assertOneOfEach() {
         assertThat(activities.count()).isEqualTo(1);
+        assertThat(usages.count()).isEqualTo(1);
         assertThat(participants.findAll()).extracting(ActivityParticipant::getBungieCharacterId)
                 .containsExactlyInAnyOrder("100", "200");
     }
@@ -175,6 +200,7 @@ class ActivitySaveServiceTest {
 
     @Test
     void aFailurePartwayThroughLeavesNothing() {
+        saveCharacter("100");
         PostGameReport report = report(player("100", "Me", 7),
                 player("200", "m200", "Them", Map.of("kills", new BigDecimal("1e20"))));
 
@@ -182,6 +208,8 @@ class ActivitySaveServiceTest {
 
         assertThat(activities.count()).isZero();
         assertThat(participants.count()).isZero();
+        assertThat(usages.count()).isZero();
+        assertThat(weapons.count()).isZero();
     }
 
     @Test
@@ -277,6 +305,10 @@ class ActivitySaveServiceTest {
                         ActivityParticipant::getWeaponDataStatus)
                 .containsExactlyInAnyOrder(tuple(mine.getId(), "100", 7, true, "unknown"),
                         tuple(mine.getId(), "100", 6, true, "unknown"));
+        assertThat(participants.findAll())
+                .extracting(ActivityParticipant::getDeaths, ActivityParticipant::getAssists,
+                        ActivityParticipant::getScore)
+                .containsOnly(tuple(2, 3, 40));
         assertThat(participants.findAll().get(0).getValues()).containsKey("efficiency");
     }
 
@@ -399,31 +431,46 @@ class ActivitySaveServiceTest {
 
     @Test
     void aCharacterListedTwiceKeepsTheEntryWithMoreTimePlayed(CapturedOutput output) {
-        saveService.saveReport(report(timed(9, 100), timed(2, 500), timed(5, 200)));
+        PostGameReport report = report(timed(9, 100), timed(2, 500), timed(5, 200), player("200", "Them", 3));
 
-        assertThat(participants.findAll()).extracting(ActivityParticipant::getKills).containsExactly(2);
-        assertThat(output.getOut()).contains("activity 555: character 100 is listed more than once");
+        saveService.saveReport(report);
+        saveService.saveReport(report);
+
+        assertThat(participants.findAll()).extracting(ActivityParticipant::getKills)
+                .containsExactlyInAnyOrder(2, 3);
+        String warning = "activity 555: character 100 is listed more than once";
+        assertThat(output.getOut().split(warning, -1)).hasSize(5);
     }
 
     @Test
     void aWeaponWithNoItemHashIsSkipped(CapturedOutput output) {
         saveCharacter("100");
 
-        saveService.saveReport(report(armed(4, List.of(
-                new ReportWeapon(null, Map.of("uniqueWeaponKills", decimal(1))), weapon(900L, 3)))));
+        PostGameReport report = report(armed(4, List.of(
+                new ReportWeapon(null, Map.of("uniqueWeaponKills", decimal(1))), weapon(900L, 3))),
+                player("200", "Them", 3));
 
+        saveService.saveReport(report);
+        saveService.saveReport(report);
+
+        assertThat(participants.count()).isEqualTo(2);
         assertThat(usages.findAll()).extracting(ActivityWeaponUsage::getKills).containsExactly(3);
-        assertThat(output.getOut()).contains("activity 555: skipping a weapon with no item hash");
+        assertThat(output.getOut().split("activity 555: skipping a weapon with no item hash", -1)).hasSize(3);
     }
 
     @Test
     void aRepeatedWeaponKeepsTheEntryWithMoreKills(CapturedOutput output) {
         saveCharacter("100");
 
-        saveService.saveReport(report(armed(4, List.of(weapon(900L, 1), weapon(900L, 3), weapon(900L, 2)))));
+        PostGameReport report = report(armed(4, List.of(weapon(900L, 1), weapon(900L, 3), weapon(900L, 2))),
+                player("200", "Them", 3));
 
+        saveService.saveReport(report);
+        saveService.saveReport(report);
+
+        assertThat(participants.count()).isEqualTo(2);
         assertThat(usages.findAll()).extracting(ActivityWeaponUsage::getKills).containsExactly(3);
-        assertThat(output.getOut()).contains("activity 555: weapon 900 is listed more than once");
+        assertThat(output.getOut().split("activity 555: weapon 900 is listed more than once", -1)).hasSize(5);
     }
 
     private void assertFullReportData() {
