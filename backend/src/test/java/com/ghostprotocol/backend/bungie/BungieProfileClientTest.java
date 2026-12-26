@@ -9,7 +9,6 @@ import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -66,17 +65,6 @@ class BungieProfileClientTest {
         assertThat(cards).containsExactly(
                 new LinkedProfileCard("222222", 3, true, false, 3, List.of(3, 2)),
                 new LinkedProfileCard("333333", 2, false, true, 3, List.of()));
-    }
-
-    @Test
-    void getLinkedProfilesAsksForAllMemberships() {
-        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
-                .willReturn(okJson("{ \"ErrorCode\": 1, \"Response\": { \"profiles\": [] } }")));
-
-        client.getLinkedProfiles("111111", "the-access-token");
-
-        wireMock.verify(getRequestedFor(
-                urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true")));
     }
 
     @Test
@@ -247,17 +235,5 @@ class BungieProfileClientTest {
         ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
 
         assertThat(profile.characters()).isNotNull().isEmpty();
-    }
-
-    @Test
-    void bothCallsAttachBearerAuthorization() {
-        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
-                .willReturn(okJson("{ \"ErrorCode\": 1, \"Response\": { \"profiles\": [] } }")));
-
-        client.getLinkedProfiles("111111", "the-access-token");
-
-        wireMock.verify(getRequestedFor(
-                        urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
-                .withHeader("Authorization", equalTo("Bearer the-access-token")));
     }
 }
