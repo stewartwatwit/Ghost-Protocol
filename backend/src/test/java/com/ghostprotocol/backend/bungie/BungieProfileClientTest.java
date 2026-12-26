@@ -14,6 +14,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * Proves the Bungie integration on its own, with no guardian-module wiring
@@ -36,6 +37,7 @@ class BungieProfileClientTest {
                 .withHeader("Authorization", equalTo("Bearer the-access-token"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "profiles": [
                               {
@@ -69,7 +71,7 @@ class BungieProfileClientTest {
     @Test
     void getLinkedProfilesAsksForAllMemberships() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
-                .willReturn(okJson("{ \"Response\": { \"profiles\": [] } }")));
+                .willReturn(okJson("{ \"ErrorCode\": 1, \"Response\": { \"profiles\": [] } }")));
 
         client.getLinkedProfiles("111111", "the-access-token");
 
@@ -81,12 +83,22 @@ class BungieProfileClientTest {
     void getLinkedProfilesWithNoCardsReturnsEmptyList() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
                 .willReturn(okJson("""
-                        { "Response": { "profiles": [] } }
+                        { "ErrorCode": 1, "Response": { "profiles": [] } }
                         """)));
 
         List<LinkedProfileCard> cards = client.getLinkedProfiles("111111", "the-access-token").cards();
 
         assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void getLinkedProfilesWithAnErrorCodeThrows() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
+                .willReturn(okJson("{ \"ErrorCode\": 5, \"ThrottleSeconds\": 0 }")));
+
+        assertThatExceptionOfType(BungieApiException.class)
+                .isThrownBy(() -> client.getLinkedProfiles("111111", "the-access-token"))
+                .satisfies(e -> assertThat(e.errorCode()).isEqualTo(5));
     }
 
     @Test
@@ -96,6 +108,7 @@ class BungieProfileClientTest {
                 .withHeader("Authorization", equalTo("Bearer the-access-token"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "characters": {
                               "data": {
@@ -130,6 +143,7 @@ class BungieProfileClientTest {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "characters": {
                               "data": {
@@ -154,7 +168,7 @@ class BungieProfileClientTest {
     void fetchProfileWithNoCharactersComponentReturnsNull() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
-                        { "Response": { "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                        { "ErrorCode": 1, "Response": { "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                         """)));
 
         ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
@@ -167,6 +181,7 @@ class BungieProfileClientTest {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "characters": { "disabled": true },
                             "responseMintedTimestamp": "2026-12-01T00:00:00Z"
@@ -184,6 +199,7 @@ class BungieProfileClientTest {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "characters": { "privacy": 2 },
                             "responseMintedTimestamp": "2026-12-01T00:00:00Z"
@@ -197,13 +213,22 @@ class BungieProfileClientTest {
     }
 
     @Test
-    void fetchProfileWithNullResponseReturnsNull() {
+    void fetchProfileWithAnErrorCodeThrows() {
+        wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
+                .willReturn(okJson("{ \"ErrorCode\": 1665, \"ThrottleSeconds\": 0 }")));
+
+        assertThatExceptionOfType(BungieApiException.class)
+                .isThrownBy(() -> client.fetchProfile("222222", 3, "the-access-token"))
+                .satisfies(e -> assertThat(e.errorCode()).isEqualTo(1665));
+    }
+
+    @Test
+    void fetchProfileWithNeitherErrorCodeNorResponseThrows() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("{}")));
 
-        ProfileSnapshot profile = client.fetchProfile("222222", 3, "the-access-token");
-
-        assertThat(profile.characters()).isNull();
+        assertThatExceptionOfType(BungieApiException.class)
+                .isThrownBy(() -> client.fetchProfile("222222", 3, "the-access-token"));
     }
 
     @Test
@@ -211,6 +236,7 @@ class BungieProfileClientTest {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/3/Profile/222222/?components=200"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "characters": { "data": {} },
                             "responseMintedTimestamp": "2026-12-01T00:00:00Z"
@@ -226,7 +252,7 @@ class BungieProfileClientTest {
     @Test
     void bothCallsAttachBearerAuthorization() {
         wireMock.stubFor(get(urlEqualTo("/Platform/Destiny2/254/Profile/111111/LinkedProfiles/?getAllMemberships=true"))
-                .willReturn(okJson("{ \"Response\": { \"profiles\": [] } }")));
+                .willReturn(okJson("{ \"ErrorCode\": 1, \"Response\": { \"profiles\": [] } }")));
 
         client.getLinkedProfiles("111111", "the-access-token");
 
