@@ -11,18 +11,18 @@ How implementation steps turn into branches, PRs, and doc updates for this repo.
 
 ## Flow per step
 
-1. **Plan** (Opus, main session): agree the approach with the user and write the spec.
-2. **Implement** (Sonnet, fresh subagent): once the user approves the plan, the main session hands the spec to the `implementer` subagent (`.claude/agents/implementer.md`), which writes the code and tests and reports back.
+1. **Plan** (Opus, main session): agree the approach with the user and write the spec. The user will often then run `to-tickets` to split it into tickets.
+2. **Implement** (Sonnet, fresh subagent): once the user approves the plan, the main session hands the work to the `implementer` subagent (`.claude/agents/implementer.md`), which writes the code and tests and reports back. With tickets, use a fresh implementer for each one, one at a time, blockers first. Without tickets, hand it the whole spec.
 3. **Run** (user): the user runs it locally and confirms it works.
 4. **Review** (fresh subagents): the main session runs both review skills, before the PR opens. See **PR review** below.
 5. **Triage** (Opus, main session): handle the findings (see **Findings handling** below), then open the PR.
 
-### Where the spec lives
+### Where the spec and tickets live
 
-- Roadmap step: the "Current Spec" note in the Obsidian vault.
-- Work that starts from a GitHub issue: a comment on that issue.
+- Roadmap step: the "Current Spec" and "Current Tickets" notes in the Obsidian vault.
+- Work that starts from a GitHub issue: the spec is a comment on that issue, and any tickets are its sub-issues.
 
-The implementer sees only what it is handed, so pass it the spec text or the note's absolute path. The vault is gitignored and therefore missing from git worktrees, so a relative path to the note won't work there.
+The implementer sees only what it is handed. Pass it the text, or the note's absolute path (or issue number). For a ticket, name which one to build and include the spec as background. The vault is gitignored and therefore missing from git worktrees, so a relative path to a note won't work there.
 
 ### Exceptions
 
@@ -33,7 +33,7 @@ The implementer sees only what it is handed, so pass it the spec text or the not
 
 Reviews are done by subagents with fresh context, never by the agent that wrote the code. The main session starts both skills directly, and each runs its checks in its own subagents:
 
-1. **`mattpocock-skills:code-review`** — Standards axis against this repo's documented conventions, Spec axis against the approved spec (see **Where the spec lives**), plus the `DEVELOPMENT_ROADMAP.md` bullet(s) or issue it came from (and whichever design doc, e.g. `SYSTEM_ARCHITECTURE.md`/`DATABASE_DESIGN.md`, is relevant).
+1. **`mattpocock-skills:code-review`** — Standards axis against this repo's documented conventions, Spec axis against the approved spec and its tickets, if any (see **Where the spec and tickets live**), plus the `DEVELOPMENT_ROADMAP.md` bullet(s) or issue it came from (and whichever design doc, e.g. `SYSTEM_ARCHITECTURE.md`/`DATABASE_DESIGN.md`, is relevant).
 2. **`security-review`** — vulnerability/security pass over the pending changes.
 
 No third review skill is run — these two cover correctness, standards, spec-match, and security between them.
