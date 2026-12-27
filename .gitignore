@@ -11,6 +11,10 @@ poc/target/
 backend/src/main/resources/local/*.p12
 frontend/local/*.pem
 
+# Claude Code local settings and worktrees (.claude/agents/ is tracked)
+.claude/settings.local.json
+.claude/worktrees/
+
 # Build artifacts
 *.class
 target/

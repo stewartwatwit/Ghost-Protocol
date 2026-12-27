@@ -93,4 +93,8 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 ### Development workflow
 
-Branch/PR granularity, the automated PR review (Matt Pocock's `code-review` skill, plus the separate `security-review` skill), and how docs get updated alongside code. See `docs/agents/workflow.md`.
+How a step goes from plan to PR, and how docs get updated alongside code. See `docs/agents/workflow.md`.
+
+### Per-agent rules
+
+Rules for a single agent live in that agent's file in `.claude/agents/`, not here.
