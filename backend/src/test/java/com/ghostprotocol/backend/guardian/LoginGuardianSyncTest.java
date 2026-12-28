@@ -139,7 +139,7 @@ class LoginGuardianSyncTest {
 
     @Test
     void logInWithZeroLinkedAccountsIsReportedSucceededWithAnEmptyProfile() throws Exception {
-        stubLinkedProfiles("10000001", okJson("{ \"Response\": { \"profiles\": [] } }"));
+        stubLinkedProfiles("10000001", okJson("{ \"ErrorCode\": 1, \"Response\": { \"profiles\": [] } }"));
 
         JsonNode profile = awaitProfile(logIn("10000001"), LoginGuardianSyncTest::hasFinished);
 
@@ -304,6 +304,7 @@ class LoginGuardianSyncTest {
     private static String linkedProfiles(String steamMembershipId) {
         return """
                 {
+                  "ErrorCode": 1,
                   "Response": {
                     "profiles": [
                       {
@@ -344,6 +345,7 @@ class LoginGuardianSyncTest {
                         "/Platform/Destiny2/3/Profile/" + steamMembershipId + "/?components=200"))
                 .willReturn(okJson("""
                         {
+                          "ErrorCode": 1,
                           "Response": {
                             "responseMintedTimestamp": "2026-12-01T00:00:00Z",
                             "characters": %s

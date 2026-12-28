@@ -1,6 +1,7 @@
 package com.ghostprotocol.backend.bungie;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -43,15 +44,15 @@ public class BungieProfileClient {
      * include memberships obscured by cross-save overrides.
      */
     public LinkedProfiles getLinkedProfiles(String bungieMembershipId, String accessToken) {
-        LinkedProfilesEnvelope envelope = restClient.get()
-                .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId
-                        + "/LinkedProfiles/?getAllMemberships=true")
-                .header("Authorization", "Bearer " + accessToken)
-                .retrieve()
-                .body(LinkedProfilesEnvelope.class);
+        LinkedProfilesResponseDto response = BungieActivityClient.fetch(
+                restClient.get()
+                        .uri(baseUrl + "/Platform/Destiny2/254/Profile/" + bungieMembershipId
+                                + "/LinkedProfiles/?getAllMemberships=true")
+                        .header("Authorization", "Bearer " + accessToken),
+                new ParameterizedTypeReference<BungieEnvelope<LinkedProfilesResponseDto>>() {
+                });
 
-        LinkedProfilesEnvelope.LinkedProfilesResponseDto response = envelope.response();
-        if (response == null || response.profiles() == null) {
+        if (response.profiles() == null) {
             return new LinkedProfiles(List.of(), List.of(), false);
         }
         List<LinkedProfileCard> cards = response.profiles().stream()
@@ -64,7 +65,7 @@ public class BungieProfileClient {
                         dto.applicableMembershipTypes() == null ? List.of() : dto.applicableMembershipTypes()))
                 .toList();
 
-        List<LinkedProfilesEnvelope.ErrorProfileDto> errored =
+        List<LinkedProfilesResponseDto.ErrorProfileDto> errored =
                 response.profilesWithErrors() == null ? List.of() : response.profilesWithErrors();
         List<LinkedProfiles.ErroredAccount> erroredAccounts = errored.stream()
                 .filter(BungieProfileClient::isIdentified)
@@ -75,38 +76,36 @@ public class BungieProfileClient {
     }
 
     public ProfileSnapshot fetchProfile(String destinyMembershipId, int membershipType, String accessToken) {
-        ProfileEnvelope envelope = restClient.get()
-                .uri(baseUrl + "/Platform/Destiny2/" + membershipType + "/Profile/" + destinyMembershipId
-                        + "/?components=200")
-                .header("Authorization", "Bearer " + accessToken)
-                .retrieve()
-                .body(ProfileEnvelope.class);
+        ProfileResponseDto response = BungieActivityClient.fetch(
+                restClient.get()
+                        .uri(baseUrl + "/Platform/Destiny2/" + membershipType + "/Profile/" + destinyMembershipId
+                                + "/?components=200")
+                        .header("Authorization", "Bearer " + accessToken),
+                new ParameterizedTypeReference<BungieEnvelope<ProfileResponseDto>>() {
+                });
 
-        ProfileEnvelope.ProfileResponseDto response = envelope.response();
-        List<CharacterSnapshot> characters = charactersOf(response);
-
-        return new ProfileSnapshot(characters, response == null ? null : response.responseMintedTimestamp());
+        return new ProfileSnapshot(charactersOf(response), response.responseMintedTimestamp());
     }
 
     /** Membership type 0 is BungieMembershipType.None, never a real platform. */
-    private static boolean isIdentified(LinkedProfilesEnvelope.ErrorProfileDto dto) {
-        LinkedProfilesEnvelope.InfoCardDto infoCard = dto.infoCard();
+    private static boolean isIdentified(LinkedProfilesResponseDto.ErrorProfileDto dto) {
+        LinkedProfilesResponseDto.InfoCardDto infoCard = dto.infoCard();
         return infoCard != null
                 && infoCard.membershipId() != null && !infoCard.membershipId().isBlank()
                 && infoCard.membershipType() != null && infoCard.membershipType() != 0;
     }
 
     /**
-     * null means "Bungie withheld this data" (no Response, no characters
-     * component, disabled == true, or a component without data); a non-null,
+     * null means "Bungie withheld this data" (no characters component,
+     * disabled == true, or a component without data); a non-null,
      * possibly-empty list means "confirmed" — ticket 01 of the
      * absent/privacy-gated-components work.
      */
-    private static List<CharacterSnapshot> charactersOf(ProfileEnvelope.ProfileResponseDto response) {
-        if (response == null || response.characters() == null) {
+    private static List<CharacterSnapshot> charactersOf(ProfileResponseDto response) {
+        if (response.characters() == null) {
             return null;
         }
-        ProfileEnvelope.CharactersComponentDto component = response.characters();
+        ProfileResponseDto.CharactersComponentDto component = response.characters();
         if (Boolean.TRUE.equals(component.disabled()) || component.data() == null) {
             return null;
         }

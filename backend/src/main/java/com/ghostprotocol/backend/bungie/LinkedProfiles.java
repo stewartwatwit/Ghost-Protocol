@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Mapped GetLinkedProfiles result — never the raw Bungie DTO. cards is
- * empty when Bungie returned no cards or no Response at all.
+ * empty when Bungie returned no cards or no profiles list.
  * erroredAccounts are the profilesWithErrors entries Bungie believes are
  * valid but couldn't load; anyErroredAccountUnidentified is true when at
  * least one such entry had no usable membership ID or type, so it can't
