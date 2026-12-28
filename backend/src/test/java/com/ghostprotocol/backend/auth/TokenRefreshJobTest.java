@@ -230,12 +230,12 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
-        verify(tokenRepository).save(captor.capture());
-        BungieOAuthToken saved = captor.getValue();
-        assertThat(saved.getUserId()).isEqualTo(10L);
-        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("new-access-token");
-        assertThat(stalled.isNeedsReauth()).isFalse();
+        ArgumentCaptor<byte[]> accessToken = ArgumentCaptor.forClass(byte[].class);
+        verify(tokenRepository).saveRefreshedTokens(eq(10L), eq(good.getRefreshTokenEncrypted()),
+                accessToken.capture(), any(), any(), any(), any());
+        verify(tokenRepository, times(1)).saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any());
+        verify(tokenRepository, never()).flagNeedsReauth(any(), any(), any());
+        assertThat(tokenEncryptionService.decrypt(accessToken.getValue())).isEqualTo("new-access-token");
     }
 
     @Test
