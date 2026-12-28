@@ -18,7 +18,7 @@ import java.util.Set;
  * Discovers a user's linked Destiny accounts, resolves cross-save primary,
  * fetches that account's characters, and persists all of it. Both Bungie
  * calls finish before GuardianSyncWriter's single @Transactional write step
- * opens — no caller is wired up yet (M3 step 1, ticket 03/04).
+ * opens. GuardianLoginSync calls this after every login.
  *
  * A saved account Bungie no longer returns is deleted, unless Bungie listed
  * it as failed to load (or listed a failure it couldn't identify), in which

@@ -8,7 +8,7 @@ This is an independent community project. **It is not affiliated with, endorsed 
 
 ## Status
 
-**Planning phase.** No application code has been written yet. The project's architecture, database design, API feasibility, product requirements, deployment plan, roadmap, and open questions are fully documented in [`docs/`](docs/) before any implementation begins. See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for current progress — the next step is a small proof-of-concept (Milestone M0) validating the Bungie API behaviors this plan depends on.
+**In development.** Milestones M0–M3 are complete: the backend signs users in with Bungie and saves their linked Destiny accounts and characters. M4 (activity ingestion) is in progress. See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for current progress.
 
 ## Project Phases
 
