@@ -3,6 +3,7 @@ package com.ghostprotocol.backend.auth;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,6 +22,7 @@ import java.util.Base64;
 import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -51,6 +53,7 @@ class TokenRefreshJobTest {
     @DynamicPropertySource
     static void bungieBaseUrl(DynamicPropertyRegistry registry) {
         registry.add("bungie.base-url", wireMock::baseUrl);
+        registry.add("bungie.oauth.read-timeout", () -> "2s");
     }
 
     @Autowired
@@ -173,10 +176,11 @@ class TokenRefreshJobTest {
         assertThat(token.isNeedsReauth()).isFalse();
     }
 
-    @Test
-    void invalidGrantFlagsNeedsReauthAndKeepsExistingTokens() {
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401})
+    void invalidGrantFlagsNeedsReauthAndKeepsExistingTokens(int status) {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
-                .willReturn(aResponse().withStatus(400)
+                .willReturn(aResponse().withStatus(status)
                         .withHeader("Content-Type", "application/json")
                         .withBody("{\"error\":\"invalid_grant\",\"error_description\":\"refresh token expired\"}")));
 
@@ -193,6 +197,42 @@ class TokenRefreshJobTest {
         assertThat(saved.isNeedsReauth()).isTrue();
         assertThat(tokenEncryptionService.decrypt(saved.getRefreshTokenEncrypted())).isEqualTo("dead-refresh-token");
         assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("old-access-token");
+    }
+
+    @Test
+    @Timeout(8)
+    void stalledRefreshLeavesRowUntouchedAndTheNextUserIsStillRefreshed() {
+        String newTokens = """
+                {
+                  "access_token": "new-access-token",
+                  "token_type": "Bearer",
+                  "expires_in": 3600,
+                  "refresh_token": "new-refresh-token",
+                  "refresh_expires_in": 7776000
+                }
+                """;
+        wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
+                .withRequestBody(containing("stalled-refresh-token"))
+                .willReturn(okJson(newTokens).withFixedDelay(10_000)));
+        wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
+                .withRequestBody(containing("good-refresh-token"))
+                .willReturn(okJson(newTokens)));
+
+        BungieOAuthToken stalled = existingToken(9L, "stalled-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), null, false);
+        BungieOAuthToken good = existingToken(10L, "good-refresh-token",
+                Instant.now().plus(5, ChronoUnit.MINUTES), null, false);
+        when(tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(any()))
+                .thenReturn(List.of(stalled, good));
+
+        tokenRefreshJob.refreshTokensNearingExpiry();
+
+        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
+        verify(tokenRepository).save(captor.capture());
+        BungieOAuthToken saved = captor.getValue();
+        assertThat(saved.getUserId()).isEqualTo(10L);
+        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("new-access-token");
+        assertThat(stalled.isNeedsReauth()).isFalse();
     }
 
     @Test
