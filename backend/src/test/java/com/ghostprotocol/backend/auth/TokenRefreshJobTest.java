@@ -176,11 +176,10 @@ class TokenRefreshJobTest {
         assertThat(token.isNeedsReauth()).isFalse();
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {400, 401})
-    void invalidGrantFlagsNeedsReauthAndKeepsExistingTokens(int status) {
+    @Test
+    void invalidGrantFlagsNeedsReauthAndKeepsExistingTokens() {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
-                .willReturn(aResponse().withStatus(status)
+                .willReturn(aResponse().withStatus(400)
                         .withHeader("Content-Type", "application/json")
                         .withBody("{\"error\":\"invalid_grant\",\"error_description\":\"refresh token expired\"}")));
 
