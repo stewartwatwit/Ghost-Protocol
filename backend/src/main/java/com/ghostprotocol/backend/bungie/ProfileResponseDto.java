@@ -1,18 +1,13 @@
 package com.ghostprotocol.backend.bungie;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
 import java.util.Map;
 
-/** Raw shape of GetProfile's response envelope, Characters (200) component only. Package-private by design. */
+/** Raw shape of GetProfile's Response, Characters (200) component only. Package-private by design. */
 @JsonIgnoreProperties(ignoreUnknown = true)
-record ProfileEnvelope(@JsonProperty("Response") ProfileResponseDto response) {
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record ProfileResponseDto(CharactersComponentDto characters, Instant responseMintedTimestamp) {
-    }
+record ProfileResponseDto(CharactersComponentDto characters, Instant responseMintedTimestamp) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record CharactersComponentDto(Map<String, CharacterDto> data, Boolean disabled) {

@@ -84,6 +84,7 @@ class GuardianSyncServiceTest {
     void primaryFlaggedCardIsUsedForProfileFetchAndEveryCardIsSaved() {
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
                       "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3, 2] },
@@ -93,7 +94,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {
+                { "ErrorCode": 1, "Response": { "characters": { "data": {
                     "C1": { "characterId": "C1", "classType": 1, "light": 1800, "minutesPlayedTotal": "100" }
                 } }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
@@ -113,6 +114,7 @@ class GuardianSyncServiceTest {
     void singleUnflaggedCardFallsBackToPrimary() {
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": false,
                       "isOverridden": false, "crossSaveOverride": null, "applicableMembershipTypes": [3] }
@@ -120,7 +122,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
@@ -142,6 +144,7 @@ class GuardianSyncServiceTest {
 
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
                       "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
@@ -149,7 +152,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "disabled": true }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "disabled": true }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         guardianSyncService.sync(userWithId(1L, "999"), "the-access-token");
@@ -166,6 +169,7 @@ class GuardianSyncServiceTest {
     void confirmedZeroCharactersFetchSetsStatusPresent() {
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
                       "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
@@ -173,7 +177,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
@@ -189,6 +193,7 @@ class GuardianSyncServiceTest {
     void noPrimaryResolvedAmongMultipleCardsSavesAccountsButTouchesNoCharacters() {
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": false,
                       "isOverridden": false, "crossSaveOverride": null, "applicableMembershipTypes": [3] },
@@ -209,7 +214,7 @@ class GuardianSyncServiceTest {
     @Test
     void zeroLinkedProfilesIsASilentNoOp() {
         stubLinkedProfiles("""
-                { "Response": { "profiles": [] } }
+                { "ErrorCode": 1, "Response": { "profiles": [] } }
                 """);
 
         guardianSyncService.sync(userWithMembershipId("999"), "the-access-token");
@@ -228,6 +233,7 @@ class GuardianSyncServiceTest {
 
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
                       "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
@@ -235,7 +241,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         assertThatThrownBy(() -> guardianSyncService.sync(userWithMembershipId("999"), "the-access-token"))
@@ -268,6 +274,7 @@ class GuardianSyncServiceTest {
 
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "OLD", "membershipType": 1, "isCrossSavePrimary": false,
                       "isOverridden": false, "crossSaveOverride": null, "applicableMembershipTypes": [] },
@@ -277,7 +284,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         guardianSyncService.sync(userWithId(1L, "999"), "the-access-token");
@@ -312,6 +319,7 @@ class GuardianSyncServiceTest {
 
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "OLD", "membershipType": 1, "isCrossSavePrimary": false,
                       "isOverridden": false, "crossSaveOverride": null, "applicableMembershipTypes": [] },
@@ -321,7 +329,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
+                { "ErrorCode": 1, "Response": { "characters": { "data": {} }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
 
         guardianSyncService.sync(userWithId(1L, "999"), "the-access-token");
@@ -352,6 +360,7 @@ class GuardianSyncServiceTest {
 
         stubLinkedProfiles("""
                 {
+                  "ErrorCode": 1,
                   "Response": { "profiles": [
                     { "membershipId": "AAA", "membershipType": 3, "isCrossSavePrimary": true,
                       "isOverridden": false, "crossSaveOverride": 3, "applicableMembershipTypes": [3] }
@@ -359,7 +368,7 @@ class GuardianSyncServiceTest {
                 }
                 """);
         stubProfile(3, "AAA", """
-                { "Response": { "characters": { "data": {
+                { "ErrorCode": 1, "Response": { "characters": { "data": {
                     "C1": { "characterId": "C1", "classType": 2, "light": 1900, "minutesPlayedTotal": "200" }
                 } }, "responseMintedTimestamp": "2026-12-01T00:00:00Z" } }
                 """);
