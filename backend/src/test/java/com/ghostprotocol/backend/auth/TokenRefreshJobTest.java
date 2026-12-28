@@ -29,7 +29,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,8 +65,10 @@ class TokenRefreshJobTest {
     private BungieOAuthTokenRepository tokenRepository;
 
     @BeforeEach
-    void resetWireMock() {
+    void setUp() {
         wireMock.resetAll();
+        when(tokenRepository.flagNeedsReauth(any(), any(), any())).thenReturn(1);
+        when(tokenRepository.saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
     }
 
     @Test
@@ -88,13 +92,18 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
-        verify(tokenRepository).save(captor.capture());
-        BungieOAuthToken saved = captor.getValue();
-        assertThat(saved.isNeedsReauth()).isFalse();
-        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("new-access-token");
-        assertThat(tokenEncryptionService.decrypt(saved.getRefreshTokenEncrypted())).isEqualTo("new-refresh-token");
-        assertThat(saved.getAccessTokenExpiresAt()).isAfter(Instant.now());
+        ArgumentCaptor<byte[]> accessToken = ArgumentCaptor.forClass(byte[].class);
+        ArgumentCaptor<byte[]> refreshToken = ArgumentCaptor.forClass(byte[].class);
+        ArgumentCaptor<Instant> accessTokenExpiresAt = ArgumentCaptor.forClass(Instant.class);
+        ArgumentCaptor<Instant> refreshTokenExpiresAt = ArgumentCaptor.forClass(Instant.class);
+        verify(tokenRepository).saveRefreshedTokens(eq(1L), eq(token.getRefreshTokenEncrypted()),
+                accessToken.capture(), refreshToken.capture(), accessTokenExpiresAt.capture(),
+                refreshTokenExpiresAt.capture(), any());
+        assertThat(tokenEncryptionService.decrypt(accessToken.getValue())).isEqualTo("new-access-token");
+        assertThat(tokenEncryptionService.decrypt(refreshToken.getValue())).isEqualTo("new-refresh-token");
+        assertThat(accessTokenExpiresAt.getValue()).isAfter(Instant.now());
+        assertThat(refreshTokenExpiresAt.getValue()).isAfter(Instant.now().plus(89, ChronoUnit.DAYS));
+        verify(tokenRepository, never()).flagNeedsReauth(any(), any(), any());
     }
 
     @Test
@@ -147,11 +156,11 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
-        verify(tokenRepository).save(captor.capture());
-        BungieOAuthToken saved = captor.getValue();
-        assertThat(saved.getUserId()).isEqualTo(7L);
-        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("new-access-token");
+        ArgumentCaptor<byte[]> accessToken = ArgumentCaptor.forClass(byte[].class);
+        verify(tokenRepository).saveRefreshedTokens(
+                eq(7L), eq(good.getRefreshTokenEncrypted()), accessToken.capture(), any(), any(), any(), any());
+        verify(tokenRepository, times(1)).saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any());
+        assertThat(tokenEncryptionService.decrypt(accessToken.getValue())).isEqualTo("new-access-token");
     }
 
     @ParameterizedTest
@@ -169,8 +178,7 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        verify(tokenRepository, never()).save(any());
-        assertThat(token.isNeedsReauth()).isFalse();
+        verifyNoWrites();
     }
 
     @Test
@@ -187,12 +195,8 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
-        verify(tokenRepository).save(captor.capture());
-        BungieOAuthToken saved = captor.getValue();
-        assertThat(saved.isNeedsReauth()).isTrue();
-        assertThat(tokenEncryptionService.decrypt(saved.getRefreshTokenEncrypted())).isEqualTo("dead-refresh-token");
-        assertThat(tokenEncryptionService.decrypt(saved.getAccessTokenEncrypted())).isEqualTo("old-access-token");
+        verify(tokenRepository).flagNeedsReauth(eq(2L), eq(token.getRefreshTokenEncrypted()), any());
+        verify(tokenRepository, never()).saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -207,7 +211,7 @@ class TokenRefreshJobTest {
 
         tokenRefreshJob.refreshTokensNearingExpiry();
 
-        verify(tokenRepository, never()).save(any());
+        verifyNoWrites();
     }
 
     @Test
@@ -220,9 +224,12 @@ class TokenRefreshJobTest {
         tokenRefreshJob.refreshTokensNearingExpiry();
 
         wireMock.verify(0, postRequestedFor(urlEqualTo("/platform/app/oauth/token/")));
-        ArgumentCaptor<BungieOAuthToken> captor = ArgumentCaptor.forClass(BungieOAuthToken.class);
-        verify(tokenRepository).save(captor.capture());
-        assertThat(captor.getValue().isNeedsReauth()).isTrue();
+        verify(tokenRepository).flagNeedsReauth(eq(4L), eq(token.getRefreshTokenEncrypted()), any());
+    }
+
+    private void verifyNoWrites() {
+        verify(tokenRepository, never()).flagNeedsReauth(any(), any(), any());
+        verify(tokenRepository, never()).saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any());
     }
 
     private BungieOAuthToken existingToken(
