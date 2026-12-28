@@ -65,8 +65,10 @@ class TokenRefreshJobTest {
     private BungieOAuthTokenRepository tokenRepository;
 
     @BeforeEach
-    void resetWireMock() {
+    void setUp() {
         wireMock.resetAll();
+        when(tokenRepository.flagNeedsReauth(any(), any(), any())).thenReturn(1);
+        when(tokenRepository.saveRefreshedTokens(any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
     }
 
     @Test
@@ -93,11 +95,14 @@ class TokenRefreshJobTest {
         ArgumentCaptor<byte[]> accessToken = ArgumentCaptor.forClass(byte[].class);
         ArgumentCaptor<byte[]> refreshToken = ArgumentCaptor.forClass(byte[].class);
         ArgumentCaptor<Instant> accessTokenExpiresAt = ArgumentCaptor.forClass(Instant.class);
+        ArgumentCaptor<Instant> refreshTokenExpiresAt = ArgumentCaptor.forClass(Instant.class);
         verify(tokenRepository).saveRefreshedTokens(eq(1L), eq(token.getRefreshTokenEncrypted()),
-                accessToken.capture(), refreshToken.capture(), accessTokenExpiresAt.capture(), any(), any());
+                accessToken.capture(), refreshToken.capture(), accessTokenExpiresAt.capture(),
+                refreshTokenExpiresAt.capture(), any());
         assertThat(tokenEncryptionService.decrypt(accessToken.getValue())).isEqualTo("new-access-token");
         assertThat(tokenEncryptionService.decrypt(refreshToken.getValue())).isEqualTo("new-refresh-token");
         assertThat(accessTokenExpiresAt.getValue()).isAfter(Instant.now());
+        assertThat(refreshTokenExpiresAt.getValue()).isAfter(Instant.now().plus(89, ChronoUnit.DAYS));
         verify(tokenRepository, never()).flagNeedsReauth(any(), any(), any());
     }
 

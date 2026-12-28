@@ -47,7 +47,7 @@ class BungieOAuthTokenRepositoryTest {
 
     @Test
     void flagNeedsReauthWithAStaleRefreshTokenChangesNothing() {
-        BungieOAuthToken before = storedToken();
+        BungieOAuthToken before = storedToken(false);
 
         int updated = tokenRepository.flagNeedsReauth(before.getId(), new byte[] {9}, Instant.now());
 
@@ -57,7 +57,7 @@ class BungieOAuthTokenRepositoryTest {
 
     @Test
     void flagNeedsReauthWithTheStoredRefreshTokenFlagsTheRowAndKeepsItsTokens() {
-        BungieOAuthToken before = storedToken();
+        BungieOAuthToken before = storedToken(false);
         Instant now = Instant.now().plus(1, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MILLIS);
 
         int updated = tokenRepository.flagNeedsReauth(before.getId(), new byte[] {2}, now);
@@ -72,7 +72,7 @@ class BungieOAuthTokenRepositoryTest {
 
     @Test
     void saveRefreshedTokensWithAStaleRefreshTokenChangesNothing() {
-        BungieOAuthToken before = storedToken();
+        BungieOAuthToken before = storedToken(false);
 
         int updated = tokenRepository.saveRefreshedTokens(before.getId(), new byte[] {9},
                 new byte[] {3}, new byte[] {4}, Instant.now(), Instant.now(), Instant.now());
@@ -82,8 +82,8 @@ class BungieOAuthTokenRepositoryTest {
     }
 
     @Test
-    void saveRefreshedTokensWithTheStoredRefreshTokenReplacesTheTokens() {
-        BungieOAuthToken before = storedToken();
+    void saveRefreshedTokensWithTheStoredRefreshTokenReplacesTheTokensAndClearsTheFlag() {
+        BungieOAuthToken before = storedToken(true);
         Instant now = Instant.now().plus(1, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MILLIS);
         Instant accessExpiry = now.plus(1, ChronoUnit.HOURS);
         Instant refreshExpiry = now.plus(90, ChronoUnit.DAYS);
@@ -101,9 +101,9 @@ class BungieOAuthTokenRepositoryTest {
         assertThat(ReflectionTestUtils.getField(after, "updatedAt")).isEqualTo(now);
     }
 
-    /** An unflagged row, read back so that comparisons use the database's timestamp precision. */
-    private BungieOAuthToken storedToken() {
-        BungieOAuthToken token = tokenRepository.save(tokenWithExpiry(5L, Instant.now(), false));
+    /** A saved row, read back so that comparisons use the database's timestamp precision. */
+    private BungieOAuthToken storedToken(boolean needsReauth) {
+        BungieOAuthToken token = tokenRepository.save(tokenWithExpiry(5L, Instant.now(), needsReauth));
         tokenRepository.flush();
         return reload(token);
     }

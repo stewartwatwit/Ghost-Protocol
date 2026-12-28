@@ -33,7 +33,7 @@ public interface BungieOAuthTokenRepository extends JpaRepository<BungieOAuthTok
             @Param("loadedRefreshToken") byte[] loadedRefreshToken,
             @Param("now") Instant now);
 
-    /** Saves the result of a refresh, under the same condition as {@link #flagNeedsReauth}. */
+    /** Saves the result of a refresh, with the same condition and return value as {@link #flagNeedsReauth}. */
     @Transactional
     @Modifying
     @Query("""

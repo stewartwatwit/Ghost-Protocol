@@ -96,10 +96,10 @@ public class TokenRefreshJob {
             logSkipped(token);
             return;
         }
-        log.info("{} for userId={}, flagging needs_reauth", reason, token.getUserId());
+        log.info("{} for userId={}, flagged needs_reauth", reason, token.getUserId());
     }
 
     private void logSkipped(BungieOAuthToken token) {
-        log.info("Token row changed during the refresh for userId={}, skipping", token.getUserId());
+        log.info("Token row changed since it was loaded for userId={}, skipping", token.getUserId());
     }
 }
