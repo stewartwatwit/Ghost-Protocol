@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
@@ -21,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BungieOAuthClientTest {
 
     @Test
-    @Timeout(8)
+    // A blocked HttpURLConnection read ignores interrupts, so the limit needs its own thread.
+    @Timeout(value = 8, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void replyThatStallsPartwayGivesUp() throws Exception {
         CountDownLatch testDone = new CountDownLatch(1);
         HttpServer bungie = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -45,7 +47,8 @@ class BungieOAuthClientTest {
                     Duration.ofSeconds(1), Duration.ofSeconds(1), new ObjectMapper());
 
             assertThatThrownBy(() -> client.refreshAccessToken("refresh-token"))
-                    .isInstanceOf(RestClientException.class);
+                    .isInstanceOf(RestClientException.class)
+                    .hasRootCauseInstanceOf(SocketTimeoutException.class);
         } finally {
             testDone.countDown();
             bungie.stop(0);
