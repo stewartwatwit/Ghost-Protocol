@@ -3,6 +3,8 @@ package com.ghostprotocol.backend.auth;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -11,7 +13,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Exercises the new scan query against a real database technology boundary
+ * Exercises the repository's queries against a real database technology boundary
  * (H2 in Postgres-compatible mode, per the test classpath's application.yml)
  * per Current Spec's Testing Decisions — first precedent in this repo for a
  * @DataJpaTest.
@@ -21,6 +23,9 @@ class BungieOAuthTokenRepositoryTest {
 
     @Autowired
     private BungieOAuthTokenRepository tokenRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Test
     void returnsOnlyUnflaggedRowsWithinTheRefreshBuffer() {
@@ -38,6 +43,75 @@ class BungieOAuthTokenRepositoryTest {
                 tokenRepository.findByNeedsReauthFalseAndAccessTokenExpiresAtLessThanEqual(cutoff);
 
         assertThat(result).extracting(BungieOAuthToken::getUserId).containsExactlyInAnyOrder(1L, 2L);
+    }
+
+    @Test
+    void flagNeedsReauthWithAStaleRefreshTokenChangesNothing() {
+        BungieOAuthToken before = storedToken();
+
+        int updated = tokenRepository.flagNeedsReauth(before.getId(), new byte[] {9}, Instant.now());
+
+        assertThat(updated).isZero();
+        assertThat(reload(before)).usingRecursiveComparison().isEqualTo(before);
+    }
+
+    @Test
+    void flagNeedsReauthWithTheStoredRefreshTokenFlagsTheRowAndKeepsItsTokens() {
+        BungieOAuthToken before = storedToken();
+        Instant now = Instant.now().plus(1, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MILLIS);
+
+        int updated = tokenRepository.flagNeedsReauth(before.getId(), new byte[] {2}, now);
+
+        assertThat(updated).isEqualTo(1);
+        BungieOAuthToken after = reload(before);
+        assertThat(after.isNeedsReauth()).isTrue();
+        assertThat(after.getAccessTokenEncrypted()).containsExactly(1);
+        assertThat(after.getRefreshTokenEncrypted()).containsExactly(2);
+        assertThat(ReflectionTestUtils.getField(after, "updatedAt")).isEqualTo(now);
+    }
+
+    @Test
+    void saveRefreshedTokensWithAStaleRefreshTokenChangesNothing() {
+        BungieOAuthToken before = storedToken();
+
+        int updated = tokenRepository.saveRefreshedTokens(before.getId(), new byte[] {9},
+                new byte[] {3}, new byte[] {4}, Instant.now(), Instant.now(), Instant.now());
+
+        assertThat(updated).isZero();
+        assertThat(reload(before)).usingRecursiveComparison().isEqualTo(before);
+    }
+
+    @Test
+    void saveRefreshedTokensWithTheStoredRefreshTokenReplacesTheTokens() {
+        BungieOAuthToken before = storedToken();
+        Instant now = Instant.now().plus(1, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MILLIS);
+        Instant accessExpiry = now.plus(1, ChronoUnit.HOURS);
+        Instant refreshExpiry = now.plus(90, ChronoUnit.DAYS);
+
+        int updated = tokenRepository.saveRefreshedTokens(before.getId(), new byte[] {2},
+                new byte[] {3}, new byte[] {4}, accessExpiry, refreshExpiry, now);
+
+        assertThat(updated).isEqualTo(1);
+        BungieOAuthToken after = reload(before);
+        assertThat(after.isNeedsReauth()).isFalse();
+        assertThat(after.getAccessTokenEncrypted()).containsExactly(3);
+        assertThat(after.getRefreshTokenEncrypted()).containsExactly(4);
+        assertThat(after.getAccessTokenExpiresAt()).isEqualTo(accessExpiry);
+        assertThat(after.getRefreshTokenExpiresAt()).isEqualTo(refreshExpiry);
+        assertThat(ReflectionTestUtils.getField(after, "updatedAt")).isEqualTo(now);
+    }
+
+    /** An unflagged row, read back so that comparisons use the database's timestamp precision. */
+    private BungieOAuthToken storedToken() {
+        BungieOAuthToken token = tokenRepository.save(tokenWithExpiry(5L, Instant.now(), false));
+        tokenRepository.flush();
+        return reload(token);
+    }
+
+    /** Update queries bypass the persistence context, so drop it to read what the database holds. */
+    private BungieOAuthToken reload(BungieOAuthToken token) {
+        entityManager.clear();
+        return tokenRepository.findById(token.getId()).orElseThrow();
     }
 
     private static BungieOAuthToken tokenWithExpiry(Long userId, Instant accessTokenExpiresAt, boolean needsReauth) {

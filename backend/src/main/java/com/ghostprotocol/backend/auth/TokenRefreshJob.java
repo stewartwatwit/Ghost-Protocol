@@ -58,10 +58,7 @@ public class TokenRefreshJob {
 
     private void refreshOne(BungieOAuthToken token) {
         if (token.getRefreshTokenExpiresAt() != null && token.getRefreshTokenExpiresAt().isBefore(Instant.now())) {
-            log.info("Refresh token already expired by stored expiry for userId={}, flagging needs_reauth",
-                    token.getUserId());
-            token.setNeedsReauth(true);
-            tokenRepository.save(token);
+            flagNeedsReauth(token, "Refresh token already expired by stored expiry");
             return;
         }
 
@@ -70,24 +67,39 @@ public class TokenRefreshJob {
         try {
             result = bungieOAuthClient.refreshAccessToken(refreshToken);
         } catch (BungieInvalidGrantException e) {
-            log.info("Bungie rejected refresh token with invalid_grant for userId={}, flagging needs_reauth",
-                    token.getUserId());
-            token.setNeedsReauth(true);
-            tokenRepository.save(token);
+            flagNeedsReauth(token, "Bungie rejected refresh token with invalid_grant");
             return;
         } catch (RuntimeException e) {
             log.warn("Transient failure refreshing token for userId={}, will retry next cycle", token.getUserId(), e);
             return;
         }
 
-        token.setAccessTokenEncrypted(tokenEncryptionService.encrypt(result.accessToken()));
-        token.setRefreshTokenEncrypted(tokenEncryptionService.encrypt(result.refreshToken()));
-        token.setAccessTokenExpiresAt(Instant.now().plusSeconds(result.expiresInSeconds()));
-        token.setRefreshTokenExpiresAt(
+        int updated = tokenRepository.saveRefreshedTokens(
+                token.getId(),
+                token.getRefreshTokenEncrypted(),
+                tokenEncryptionService.encrypt(result.accessToken()),
+                tokenEncryptionService.encrypt(result.refreshToken()),
+                Instant.now().plusSeconds(result.expiresInSeconds()),
                 result.refreshExpiresInSeconds() == null
                         ? null
-                        : Instant.now().plusSeconds(result.refreshExpiresInSeconds()));
-        token.setNeedsReauth(false);
-        tokenRepository.save(token);
+                        : Instant.now().plusSeconds(result.refreshExpiresInSeconds()),
+                Instant.now());
+        if (updated == 0) {
+            logSkipped(token);
+        }
+    }
+
+    private void flagNeedsReauth(BungieOAuthToken token, String reason) {
+        int updated = tokenRepository.flagNeedsReauth(
+                token.getId(), token.getRefreshTokenEncrypted(), Instant.now());
+        if (updated == 0) {
+            logSkipped(token);
+            return;
+        }
+        log.info("{} for userId={}, flagging needs_reauth", reason, token.getUserId());
+    }
+
+    private void logSkipped(BungieOAuthToken token) {
+        log.info("Token row changed during the refresh for userId={}, skipping", token.getUserId());
     }
 }
