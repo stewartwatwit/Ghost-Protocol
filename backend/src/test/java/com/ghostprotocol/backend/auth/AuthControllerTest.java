@@ -6,7 +6,10 @@ import com.ghostprotocol.backend.guardian.GuardianLoginSync;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -64,6 +67,7 @@ class AuthControllerTest {
     @DynamicPropertySource
     static void bungieBaseUrl(DynamicPropertyRegistry registry) {
         registry.add("bungie.base-url", wireMock::baseUrl);
+        registry.add("bungie.oauth.read-timeout", () -> "2s");
     }
 
     @Autowired
@@ -223,6 +227,23 @@ class AuthControllerTest {
                 .andExpect(status().isBadGateway());
 
         wireMock.verify(0, getRequestedFor(urlEqualTo("/Platform/User/GetMembershipsForCurrentUser/")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @Timeout(8)
+    void stalledBungieCallReturnsBadGatewayAndSavesNothing(boolean tokenExchangeStalls) throws Exception {
+        stubSuccessfulTokenExchange("access-token", "refresh-token", tokenExchangeStalls ? 10_000 : 0);
+        stubSuccessfulMembershipLookup(
+                "access-token", "121212", "StalledGuardian", tokenExchangeStalls ? 0 : 10_000);
+
+        Cookie session = startOAuth();
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/callback").cookie(session).param("code", "auth-code").param("state", capturedState))
+                .andExpect(status().isBadGateway());
+
+        verify(userRepository, never()).save(any());
+        verify(tokenRepository, never()).save(any());
     }
 
     @Test
@@ -408,6 +429,10 @@ class AuthControllerTest {
 
     /** Only answers the code exchange Bungie would accept; anything else gets a 404 and fails the login. */
     private void stubSuccessfulTokenExchange(String accessToken, String refreshToken) {
+        stubSuccessfulTokenExchange(accessToken, refreshToken, 0);
+    }
+
+    private void stubSuccessfulTokenExchange(String accessToken, String refreshToken, int delayMillis) {
         wireMock.stubFor(post(urlEqualTo("/platform/app/oauth/token/"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
                 // base64 of test-client-id:test-client-secret; withBasicAuth would ignore its letter case.
@@ -422,11 +447,16 @@ class AuthControllerTest {
                           "refresh_token": "%s",
                           "refresh_expires_in": 7776000
                         }
-                        """.formatted(accessToken, refreshToken))));
+                        """.formatted(accessToken, refreshToken)).withFixedDelay(delayMillis)));
     }
 
     /** Only answers a lookup made with the access token the code exchange just issued. */
     private void stubSuccessfulMembershipLookup(String accessToken, String membershipId, String displayName) {
+        stubSuccessfulMembershipLookup(accessToken, membershipId, displayName, 0);
+    }
+
+    private void stubSuccessfulMembershipLookup(
+            String accessToken, String membershipId, String displayName, int delayMillis) {
         wireMock.stubFor(get(urlEqualTo("/Platform/User/GetMembershipsForCurrentUser/"))
                 .withHeader("X-API-Key", equalTo("test-api-key"))
                 .withHeader("Authorization", equalTo("Bearer " + accessToken))
@@ -439,6 +469,6 @@ class AuthControllerTest {
                             }
                           }
                         }
-                        """.formatted(membershipId, displayName))));
+                        """.formatted(membershipId, displayName)).withFixedDelay(delayMillis)));
     }
 }

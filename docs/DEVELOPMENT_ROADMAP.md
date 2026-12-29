@@ -50,7 +50,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [x] Implement Guardian profile REST endpoints, scoped to the requesting session's own account. `GET /api/guardian/profile` (`GuardianProfileController`/`GuardianProfileService`) returns the logged-in user's saved linked accounts, each with `primary` (shared `MainAccountRule`, also used by the sync), `charactersComponentStatus`, and its characters sorted newest-played first. Reads saved data only; never calls Bungie. See [PR #28](https://github.com/stewartwatwit/Ghost-Protocol/pull/28), merged 2026-12-12.
 - [x] Tests: cross-save card resolution against representative fixture responses; absent-component handling; authorization (user A cannot read user B's characters). Most landed with PRs #24/#25/#28 above. This step adds `GuardianSyncToProfileTest`, which runs a real sync (WireMock as Bungie, real repositories on H2) and reads the result through `GET /api/guardian/profile`. It also fixes a gap in bullet 2: a `Characters` component returned without `data` now counts as withheld, not as a confirmed zero. See [PR #29](https://github.com/stewartwatwit/Ghost-Protocol/pull/29), merged.
 
-**M3 complete; proceeding to M4.** No production code calls the Guardian sync yet, so real users see an empty profile until M4's first bullet lands.
+**M3 complete; proceeding to M4.** The Guardian sync had no production caller when M3 closed; M4's first bullet ([PR #31](https://github.com/stewartwatwit/Ghost-Protocol/pull/31)) now runs it after every login.
 
 ## M4 — Activity Ingestion
 

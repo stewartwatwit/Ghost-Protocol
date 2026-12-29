@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -12,6 +13,7 @@ import org.springframework.web.client.RestClientException;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 
 /**
@@ -35,14 +37,21 @@ public class BungieOAuthClient {
             @Value("${BUNGIE_CLIENT_SECRET}") String clientSecret,
             @Value("${BUNGIE_API_KEY}") String apiKey,
             @Value("${bungie.redirect-uri}") String redirectUri,
+            @Value("${bungie.oauth.connect-timeout:5s}") Duration connectTimeout,
+            @Value("${bungie.oauth.read-timeout:10s}") Duration readTimeout,
             ObjectMapper objectMapper) {
         this.baseUrl = baseUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
         this.objectMapper = objectMapper;
+        // A stalled Bungie request must not block the refresh job or leave a login hanging.
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(connectTimeout);
+        requestFactory.setReadTimeout(readTimeout);
         // X-API-Key unconditionally on every outbound call, per SYSTEM_ARCHITECTURE.md.
         this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
                 .defaultHeader("X-API-Key", apiKey)
                 .build();
     }

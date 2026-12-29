@@ -17,11 +17,9 @@
   <packaging>jar</packaging>
 
   <!--
-    M1 scaffolding: Spring Boot + Security + Data JPA wired, package-per-module
-    structure matching SYSTEM_ARCHITECTURE.md's module boundaries. No business
-    logic, no Bungie API calls (M2+). Connects to Neon Postgres per
-    application.yml (M1 step 4); schema managed by Flyway (M1 step 5), no JPA
-    entities yet.
+    Spring Boot + Security + Data JPA, package-per-module structure matching
+    SYSTEM_ARCHITECTURE.md's module boundaries. Connects to Neon Postgres per
+    application.yml; schema managed by Flyway.
   -->
 
   <properties>
