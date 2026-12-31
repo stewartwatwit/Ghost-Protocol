@@ -1,7 +1,6 @@
 package com.ghostprotocol.backend.activity;
 
 import com.ghostprotocol.backend.bungie.ActivityDetails;
-import com.ghostprotocol.backend.bungie.ActivityHistoryPage;
 import com.ghostprotocol.backend.bungie.PostGameReport;
 import com.ghostprotocol.backend.bungie.ReportParticipant;
 import com.ghostprotocol.backend.bungie.ReportWeapon;
@@ -152,7 +151,7 @@ class ActivitySaveServiceTest {
     @Test
     void manyReportSavesOfAnActivityKnownFromHistoryLeaveOneOfEach() throws Exception {
         Character mine = saveCharacter("100");
-        saveService.saveHistoryPage(mine, page(history("555", values(7))));
+        saveService.saveHistoryActivity(mine, history("555", values(7)));
 
         saveAtOnce(report(player("100", "Me", 7), player("200", "Them", 3)));
 
@@ -291,10 +290,11 @@ class ActivitySaveServiceTest {
     }
 
     @Test
-    void aHistoryPageAddsActivitiesAwaitingDetails() {
+    void historyAddsActivitiesAwaitingDetails() {
         Character mine = saveCharacter("100");
 
-        saveService.saveHistoryPage(mine, page(history("556", values(6)), history("555", values(7))));
+        saveService.saveHistoryActivity(mine, history("556", values(6)));
+        saveService.saveHistoryActivity(mine, history("555", values(7)));
 
         assertThat(activities.findAll())
                 .extracting(Activity::getBungieInstanceId, Activity::getPgcrStatus, Activity::getReferenceId)
@@ -313,13 +313,13 @@ class ActivitySaveServiceTest {
     }
 
     @Test
-    void savingTheSameHistoryPageTwiceChangesNothing() {
+    void savingTheSameHistoryActivityTwiceChangesNothing() {
         Character mine = saveCharacter("100");
-        ActivityHistoryPage page = page(history("555", values(7)));
+        HistoryActivity listed = history("555", values(7));
 
-        saveService.saveHistoryPage(mine, page);
+        saveService.saveHistoryActivity(mine, listed);
         Long id = row("100").getId();
-        saveService.saveHistoryPage(mine, page);
+        saveService.saveHistoryActivity(mine, listed);
 
         assertThat(activities.count()).isEqualTo(1);
         assertThat(participants.findAll()).extracting(ActivityParticipant::getId).containsExactly(id);
@@ -329,7 +329,7 @@ class ActivitySaveServiceTest {
     void historyThenReportEndsWithTheReportData() {
         Character mine = saveCharacter("100");
 
-        saveService.saveHistoryPage(mine, page(history("555", values(6))));
+        saveService.saveHistoryActivity(mine, history("555", values(6)));
         saveService.saveReport(report(player("100", "Me", 7)));
 
         assertFullReportData();
@@ -340,7 +340,7 @@ class ActivitySaveServiceTest {
         Character mine = saveCharacter("100");
 
         saveService.saveReport(report(player("100", "Me", 7)));
-        saveService.saveHistoryPage(mine, page(history("555", values(6))));
+        saveService.saveHistoryActivity(mine, history("555", values(6)));
 
         assertFullReportData();
     }
@@ -351,7 +351,7 @@ class ActivitySaveServiceTest {
         Long id = row("100").getId();
         Character mine = saveCharacter("100");
 
-        saveService.saveHistoryPage(mine, page(history("555", values(6))));
+        saveService.saveHistoryActivity(mine, history("555", values(6)));
 
         ActivityParticipant row = row("100");
         assertThat(row.getId()).isEqualTo(id);
@@ -499,10 +499,6 @@ class ActivitySaveServiceTest {
 
     private static HistoryActivity history(String instanceId, Map<String, BigDecimal> values) {
         return new HistoryActivity(details(instanceId), values);
-    }
-
-    private static ActivityHistoryPage page(HistoryActivity... listed) {
-        return new ActivityHistoryPage(List.of(listed), false);
     }
 
     private static ReportParticipant timed(int kills, int seconds) {

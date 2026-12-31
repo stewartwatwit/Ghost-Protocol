@@ -50,7 +50,11 @@ Items that require the user's input, or that the proof-of-concept (Roadmap M0) m
 
 ## Activity Saving, found in review of PR #46 (new, 2026-12-26)
 
-Neither can happen until `ingestion` calls the save service. Both are deferred to the ingestion PR.
+Deferred to the ingestion PRs: #21 is resolved in the first, #20 is left for the second.
 
 20. **`complete` does not mean every saved user has a full row.** A slim row only becomes full when its report is saved again, and ingestion fetches reports for new instance IDs only. Two cases leave a user with no weapons or extended stats and `weapon_data_status` stuck at `unknown`: a second user syncs an activity that someone else's sync already completed, or a character's rows are removed by `ON DELETE CASCADE` (`GuardianSyncWriter` deletes characters when an account loses primary status) and history then recreates a summary-only row on a `complete` activity. **Plan:** the report worklist also includes `complete` activities where a saved user's row has `weapon_data_status = 'unknown'`. The save logic does not change.
-21. **One history page is one large transaction.** A page holds up to 250 activities, so roughly 1,000 round trips to Neon (an estimate, not measured), with row locks held until commit, so report saves for those activities wait. One value too big for its column also fails the whole page on every retry. **Plan:** measure it, and if needed use a transaction per activity. History saves are safe to repeat.
+21. ~~**One history page is one large transaction.**~~ **Resolved (2026-12-30).** A page holds up to 250 activities, so one transaction meant long row locks, and one value too big for its column failed the whole page on every retry. **Decision:** each activity is saved in its own transaction, without measuring first. An activity whose own data can't be saved is skipped with a warning and stays missing.
+
+## Activity Ingestion, found while planning the history sync (new, 2026-12-30)
+
+22. **A history page that always fails.** If Bungie returns an error for the same page every time, that character's backfill stays stuck there, and new activities don't come in either, because catch-up only starts once the backfill finishes. **Accepted for now:** the checkpoint is marked `error`, failures are counted, and the page is retried at each login. The alternative, skipping the page after several failures, could leave a silent gap of up to 250 activities. Not seen so far (the 23-page PoC walk finished cleanly); revisit in M7's error-handling step.

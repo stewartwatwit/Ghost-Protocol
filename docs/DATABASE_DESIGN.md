@@ -195,8 +195,9 @@ Index: `weapon_definition_id` (drives the "usage of weapon X over time" analytic
 | `character_id` | `BIGINT NOT NULL UNIQUE FK -> character.id` | |
 | `status` | `VARCHAR NOT NULL DEFAULT 'idle'` | `idle`, `in_progress`, `error` |
 | `last_synced_at` | `TIMESTAMPTZ` | |
-| `newest_period_seen` | `TIMESTAMPTZ` | the resume cursor |
-| `furthest_page_scanned` | `INT NOT NULL DEFAULT 0` | |
+| `newest_period_seen` | `TIMESTAMPTZ` | where a catch-up stops; set once at the start of the backfill, then moved forward only when a catch-up finishes |
+| `furthest_page_scanned` | `INT NOT NULL DEFAULT 0` | last page the backfill saved, where it resumes; not changed by a catch-up |
+| `backfill_complete` | `BOOLEAN NOT NULL DEFAULT false` | whether the first full history sync has finished; added in V6 |
 | `last_error` | `TEXT` | |
 | `consecutive_error_count` | `SMALLINT NOT NULL DEFAULT 0` | |
 
