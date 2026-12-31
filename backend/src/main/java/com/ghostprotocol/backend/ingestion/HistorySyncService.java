@@ -45,16 +45,12 @@ public class HistorySyncService {
         characterLookup.charactersOf(userId).forEach(character -> syncCharacter(userId, character));
     }
 
-    /** A character deleted at any point ends its own run only. */
+    /** A deleted character, or a checkpoint that can't be saved, ends this character's run only. */
     private void syncCharacter(Long userId, MainAccountCharacter target) {
-        Long characterId = target.character().getId();
         try {
             syncExistingCharacter(userId, target);
         } catch (RuntimeException e) {
-            if (characterLookup.exists(characterId)) {
-                throw e;
-            }
-            log.info("History sync stopped for characterId={}: the character was deleted", characterId);
+            log.warn("History sync stopped for characterId={}: {}", target.character().getId(), e.toString());
         }
     }
 
@@ -162,7 +158,7 @@ public class HistorySyncService {
 
     private void requireCharacter(Long characterId) {
         if (!characterLookup.exists(characterId)) {
-            throw new IllegalStateException("characterId=" + characterId + " no longer exists");
+            throw new IllegalStateException("the character was deleted");
         }
     }
 }

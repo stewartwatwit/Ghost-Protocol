@@ -161,6 +161,8 @@ class LoginHistorySyncTest {
         stubGuardian("10000002", "steam-b", "hunter-b");
         stubHistory("steam-b", "hunter-b", 0, historyEnd());
         awaitGuardianSync(logIn("10000002"), "succeeded");
+        // The second history sync waits its turn: one thread, and not a Guardian sync's.
+        await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(2)).until(() -> checkpoints.count() == 1);
         assertHistorySyncRunning("hunter-a");
 
         // The executor Guardian syncs use is still the configured one.

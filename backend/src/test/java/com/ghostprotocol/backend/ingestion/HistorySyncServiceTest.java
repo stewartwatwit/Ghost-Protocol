@@ -94,7 +94,7 @@ class HistorySyncServiceTest {
     @Autowired
     private HistorySyncService historySync;
 
-    @Autowired
+    @SpyBean
     private SyncCheckpointRepository checkpoints;
 
     @SpyBean
@@ -378,6 +378,23 @@ class HistorySyncServiceTest {
         assertThat(recovered.getLastError()).isNull();
         assertThat(recovered.getConsecutiveErrorCount()).isZero();
         assertThat(savedInstanceIds()).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void aCheckpointThatCannotBeSavedDoesNotStopTheOtherCharacters(CapturedOutput output) {
+        Character hunter = saveCharacter("hunter");
+        Character titan = saveCharacter("titan");
+        stubEnd("hunter", 0);
+        stubEnd("titan", 0);
+        doThrow(new DataAccessResourceFailureException("connection dropped")).when(checkpoints)
+                .save(argThat(checkpoint -> checkpoint.getCharacterId().equals(hunter.getId())
+                        && checkpoint.getStatus() == SyncStatus.idle));
+
+        historySync.sync(userId);
+
+        assertThat(checkpoint(titan).isBackfillComplete()).isTrue();
+        assertThat(checkpoint(hunter).isBackfillComplete()).isFalse();
+        assertThat(output).contains("connection dropped");
     }
 
     @Test

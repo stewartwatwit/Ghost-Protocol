@@ -38,7 +38,7 @@ class HistorySyncListener {
         try {
             executor.execute(() -> sync(event.userId()));
         } catch (TaskRejectedException e) {
-            log.warn("History sync queue is full, not syncing userId={}; the next login will retry", event.userId());
+            log.warn("History sync not queued for userId={}, the queue is full or shutting down; the next login will retry", event.userId());
         }
     }
 
