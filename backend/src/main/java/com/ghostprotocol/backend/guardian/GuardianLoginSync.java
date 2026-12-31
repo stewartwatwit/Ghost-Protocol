@@ -77,6 +77,18 @@ public class GuardianLoginSync {
             outcome = GuardianSyncStatus.failed;
         }
         recordOutcome(event.userId(), outcome);
+        if (outcome == GuardianSyncStatus.succeeded) {
+            announceSuccess(event.userId());
+        }
+    }
+
+    /** A listener's problem is only logged: the saved outcome stands. */
+    private void announceSuccess(Long userId) {
+        try {
+            eventPublisher.publishEvent(new GuardianSyncSucceeded(userId));
+        } catch (RuntimeException e) {
+            log.error("Couldn't announce the Guardian sync for userId={}: {}", userId, e.toString());
+        }
     }
 
     private void recordOutcome(Long userId, GuardianSyncStatus outcome) {

@@ -52,3 +52,6 @@ app:
   manifest-sync:
     # The startup check must not call Bungie or write rows during other tests.
     enabled: false
+  history-sync:
+    # A login must not start a history sync during other tests.
+    enabled: false

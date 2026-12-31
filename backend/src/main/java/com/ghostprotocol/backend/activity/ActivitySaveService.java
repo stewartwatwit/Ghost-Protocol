@@ -1,7 +1,6 @@
 package com.ghostprotocol.backend.activity;
 
 import com.ghostprotocol.backend.bungie.ActivityDetails;
-import com.ghostprotocol.backend.bungie.ActivityHistoryPage;
 import com.ghostprotocol.backend.bungie.HistoryActivity;
 import com.ghostprotocol.backend.bungie.PostGameReport;
 import com.ghostprotocol.backend.bungie.ReportParticipant;
@@ -17,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,16 +55,25 @@ public class ActivitySaveService {
     }
 
     /**
-     * Saves one page of the character's history, so its activities can be shown
-     * before their reports are fetched. It only fills in what is still empty,
+     * Saves one activity from the character's history, so it can be shown
+     * before its report is fetched. It only fills in what is still empty,
      * so it never overwrites a report.
      */
     @Transactional
-    public void saveHistoryPage(Character character, ActivityHistoryPage page) {
-        // Activities are locked in instance ID order, so overlapping pages can't deadlock.
-        page.activities().stream()
-                .sorted(Comparator.comparing(history -> Long.valueOf(history.activity().instanceId())))
-                .forEach(history -> saveHistoryActivity(character, history));
+    public void saveHistoryActivity(Character character, HistoryActivity history) {
+        ActivityDetails details = history.activity();
+        Activity activity = lockActivity(details);
+        if (activity.getReferenceId() == null) {
+            activity.setReferenceId(details.referenceId());
+        }
+        if (activity.getModes() == null && details.modes() != null) {
+            activity.setModes(details.modes().toArray(new Integer[0]));
+        }
+        ActivityParticipant row = rowsOf(activity).computeIfAbsent(character.getDestinyCharacterId(),
+                characterId -> new ActivityParticipant(activity.getId(), characterId));
+        row.setCharacterId(character.getId());
+        fillEmpty(row, history.values());
+        participantRepository.save(row);
     }
 
     /** Saves one report completely or not at all. */
@@ -105,22 +112,6 @@ public class ActivitySaveService {
             }
         }
         activity.setPgcrStatus(Activity.COMPLETE);
-    }
-
-    private void saveHistoryActivity(Character character, HistoryActivity history) {
-        ActivityDetails details = history.activity();
-        Activity activity = lockActivity(details);
-        if (activity.getReferenceId() == null) {
-            activity.setReferenceId(details.referenceId());
-        }
-        if (activity.getModes() == null && details.modes() != null) {
-            activity.setModes(details.modes().toArray(new Integer[0]));
-        }
-        ActivityParticipant row = rowsOf(activity).computeIfAbsent(character.getDestinyCharacterId(),
-                characterId -> new ActivityParticipant(activity.getId(), characterId));
-        row.setCharacterId(character.getId());
-        fillEmpty(row, history.values());
-        participantRepository.save(row);
     }
 
     private static void fillEmpty(ActivityParticipant row, Map<String, BigDecimal> values) {

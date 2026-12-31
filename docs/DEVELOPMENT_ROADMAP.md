@@ -59,8 +59,8 @@ This roadmap follows the milestone shape from the original project brief, adjust
 - [x] Download the Destiny manifest (download/diff/upsert of `weapon_definition`) before the upsert step below, which needs those rows. See `OPEN_QUESTIONS.md` #17. **Done in [PR #37](https://github.com/stewartwatwit/Ghost-Protocol/pull/37).**
 - [x] Implement the idempotent upsert logic (`bungie_instance_id` unique constraint, `ON CONFLICT` handling). **Done:** `activity`'s save service, not yet called by anything. [PR #46](https://github.com/stewartwatwit/Ghost-Protocol/pull/46).
 - [x] Implement `weapon_data_status` tracking (`present`/`absent`/`unknown`). **Done** in the same PR, [PR #46](https://github.com/stewartwatwit/Ghost-Protocol/pull/46).
-- [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep. Also handle the two items deferred from PR #46: `complete` activities where a saved user's row is still slim (`OPEN_QUESTIONS.md` #20) and the size of the history-page transaction (`OPEN_QUESTIONS.md` #21).
-- [ ] Tests: duplicate-activity prevention under concurrent/re-run syncs; checkpoint resume after a simulated crash; retry/backoff behavior against mocked 429/`ThrottleSeconds` responses; partial-PGCR-failure isolation (one bad activity doesn't block the rest of the backlog).
+- [ ] Implement the `ingestion` module's checkpoint + worklist pipeline, including the page-by-page checkpoint commit and the PGCR retry/backoff sweep. Also handle the two items deferred from PR #46: `complete` activities where a saved user's row is still slim (`OPEN_QUESTIONS.md` #20) and the size of the history-page transaction (`OPEN_QUESTIONS.md` #21). **In progress, split into two PRs.** Done on branch `ingestion/history-checkpoint`: the history sync after every login, with checkpoints, resume and catch-up, and one transaction per activity (`OPEN_QUESTIONS.md` #21). Left for the second PR: the report worklist, retry/backoff and sweep, `OPEN_QUESTIONS.md` #20, and sync progress in the API.
+- [ ] Tests: duplicate-activity prevention under concurrent/re-run syncs; checkpoint resume after a simulated crash; retry/backoff behavior against mocked 429/`ThrottleSeconds` responses; partial-PGCR-failure isolation (one bad activity doesn't block the rest of the backlog). **In progress:** re-run and resume tests are done with the history sync; the throttling and PGCR tests come with the second PR.
 
 ## M5 — Historical Data and Analytics
 
@@ -73,6 +73,7 @@ This roadmap follows the milestone shape from the original project brief, adjust
 
 - [ ] Implement navigation shell and the six pages from `PRODUCT_REQUIREMENTS.md`: Dashboard, Guardian Profile, Activity Explorer, Activity Report, Weapon Analytics, Account Settings.
 - [ ] Implement loading/error/empty states consistently across all pages.
+- [ ] Show a first-sync loading state that tells a new user their first sync may take longer, with progress (reports loaded out of activities found).
 - [ ] Implement charts (Recharts or equivalent) with explicit units, time ranges, and accessible color contrast.
 - [ ] Implement the "data unavailable" vs. "confirmed zero" distinction in the UI wherever analytics or profile data can be absent.
 - [ ] Tests: component rendering for each state (loading/error/empty/populated); API integration tests against a mocked backend; chart rendering with representative fixture data.
